@@ -2,6 +2,7 @@ export const demoSlug = "rally-padel-kemang";
 export const venueName = "Rally Padel Kemang";
 export const venueHref = `/venue/${demoSlug}`;
 export const demoDate = "2027-01-18";
+export const holdDurationMs = 15 * 60_000;
 
 export const courts = [
 	{
@@ -96,6 +97,8 @@ export type Booking = {
 	status: BookingStatus;
 	source: string;
 	note?: string;
+	holdExpiresAt?: number;
+	pendingMethod?: "qris" | "dp";
 };
 export const seedBookings: Booking[] = [
 	{

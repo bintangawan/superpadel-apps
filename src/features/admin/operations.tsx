@@ -16,7 +16,12 @@ import {
 	timeLabel,
 	toneFor,
 } from "@/features/demo/data";
-import { overlaps, slotStatus, useDemo } from "@/features/demo/store";
+import {
+	isHoldExpired,
+	overlaps,
+	slotStatus,
+	useDemo,
+} from "@/features/demo/store";
 import { Dialog, Records, Tabs } from "@/ui/interactive";
 import {
 	ActionLink,
@@ -175,7 +180,7 @@ export function Overview({ view }: { view?: string }) {
 										</span>
 									</div>
 									<progress
-										className="h-2.5 w-full accent-primary"
+										className="occupancy-progress h-2.5 w-full"
 										value={reserved}
 										max={opening}
 										aria-label={`Okupansi ${court.name}`}
@@ -191,6 +196,65 @@ export function Overview({ view }: { view?: string }) {
 					>
 						Buka laporan <ArrowRight size={16} aria-hidden="true" />
 					</ActionLink>
+				</Surface>
+			</div>
+			<div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+				<Surface className="p-4 sm:p-6">
+					<SectionTitle
+						title="Perlu pelunasan"
+						description="Reservasi yang masih punya saldo tagihan."
+					/>
+					<div className="mt-3 divide-y divide-border">
+						{active
+							.filter((booking) => booking.paid < booking.total)
+							.map((booking) => (
+								<Link
+									key={booking.id}
+									href={`${adminHref}/booking/${booking.id}`}
+									className="flex items-center justify-between gap-2 rounded-md py-3 text-sm hover:bg-canvas"
+								>
+									<span className="min-w-0">
+										<strong className="block truncate">{booking.name}</strong>
+										<span className="text-xs text-muted">
+											{booking.id} · {booking.court}
+										</span>
+									</span>
+									<strong className="shrink-0 tabular-nums">
+										{rupiah(booking.total - booking.paid)}
+									</strong>
+								</Link>
+							))}
+						{owed === 0 && (
+							<p className="py-3 text-sm text-muted">
+								Semua reservasi aktif sudah lunas.
+							</p>
+						)}
+					</div>
+				</Surface>
+				<Surface className="p-4 sm:p-6">
+					<SectionTitle
+						title="Paket segera berakhir"
+						description="Member yang perlu ditindaklanjuti minggu ini."
+					/>
+					<div className="mt-3 divide-y divide-border">
+						{members
+							.filter((member) => member.expiry <= "2027-01-25")
+							.map((member) => (
+								<Link
+									key={member.id}
+									href={`${adminHref}/member/${member.id}`}
+									className="flex items-center justify-between gap-2 rounded-md py-3 text-sm hover:bg-canvas"
+								>
+									<span>
+										<strong className="block">{member.name}</strong>
+										<span className="text-xs text-muted">
+											{member.product} · sisa {member.remaining} jam
+										</span>
+									</span>
+									<Badge tone="warning">{dateLabel(member.expiry)}</Badge>
+								</Link>
+							))}
+					</div>
 				</Surface>
 			</div>
 		</>
@@ -222,6 +286,7 @@ export function CalendarPage({ action }: { action?: string }) {
 	const entries = state.bookings.filter(
 		(booking) =>
 			booking.date === date &&
+			!isHoldExpired(booking) &&
 			["Terkonfirmasi", "Menunggu bayar", "Selesai"].includes(booking.status),
 	);
 	function open(kind: "booking" | "blokir", court = "Court 1", hour = 17) {
@@ -328,7 +393,7 @@ export function CalendarPage({ action }: { action?: string }) {
 					<input
 						type="date"
 						aria-label="Tanggal kalender"
-						className={`${inputClass} w-auto`}
+						className={`${inputClass} !w-auto max-w-full`}
 						value={date}
 						onChange={(event) => {
 							if (event.target.value) setDate(event.target.value);

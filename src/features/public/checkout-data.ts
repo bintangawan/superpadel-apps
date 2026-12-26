@@ -38,19 +38,25 @@ export function checkoutData(draftId: string, search: CheckoutSearch) {
 	const yearly = get("siklus") === "tahunan";
 	const kind =
 		draftId === "paket" || draftId === "langganan" ? draftId : "sewa";
+	const upgrade =
+		kind === "langganan" && plan.name === "Pro" && get("state") === "upgrade";
+	const price = yearly ? plan.yearly : plan.monthly;
+	const subscriptionTotal = upgrade
+		? Math.round(
+				((price - (yearly ? plans[0].yearly : plans[0].monthly)) * 13) / 31,
+			)
+		: price;
 	const total =
 		kind === "paket"
 			? product.price
 			: kind === "langganan"
-				? yearly
-					? plan.yearly
-					: plan.monthly
+				? subscriptionTotal
 				: slotPrice(court, start, duration);
 	const title =
 		kind === "paket"
 			? product.name
 			: kind === "langganan"
-				? `Langganan ${plan.name}`
+				? `${upgrade ? "Upgrade ke" : "Langganan"} ${plan.name}`
 				: court.name;
 	return {
 		kind,
@@ -62,6 +68,7 @@ export function checkoutData(draftId: string, search: CheckoutSearch) {
 		product,
 		plan,
 		yearly,
+		upgrade,
 		total,
 		venue: kind === "langganan" ? get("venue") || venueName : venueName,
 		changed: get("state") === "berubah",

@@ -35,3 +35,9 @@ npm run db:generate   # buat migrasi dari perubahan schema Drizzle
 npm run db:check      # periksa riwayat migrasi
 npm run db:migrate    # terapkan migrasi ke database yang dikonfigurasi
 ```
+
+## Pratinjau UI
+
+Buka `/masuk` lalu pilih **Pratinjau dashboard** untuk melihat area pemain, venue, atau platform. Contoh venue publik tersedia di `/venue/rally-padel-kemang`. Kode verifikasi demo adalah `123456`.
+
+Booking dan profil demo tersimpan di browser. Pembayaran, pengingat, dan pengaturan yang ditampilkan menggunakan data contoh. Gunakan proses aplikasi terpisah untuk menghubungkan fitur UI ke backend.

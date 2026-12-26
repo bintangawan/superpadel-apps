@@ -17,11 +17,12 @@ import { type FormEvent, useEffect, useState } from "react";
 import {
 	type Booking,
 	dateLabel,
+	holdDurationMs,
 	rupiah,
 	timeLabel,
 	venueHref,
 } from "@/features/demo/data";
-import { slotStatus, useDemo } from "@/features/demo/store";
+import { isHoldExpired, slotStatus, useDemo } from "@/features/demo/store";
 import { downloadText } from "@/ui/interactive";
 import {
 	ActionLink,
@@ -69,10 +70,12 @@ function Summary({
 	order,
 	total,
 	due,
+	paid = 0,
 }: {
 	order: CheckoutOrder;
 	total: number;
 	due?: number;
+	paid?: number;
 }) {
 	return (
 		<Surface className="h-fit p-5 sm:p-6">
@@ -97,16 +100,24 @@ function Summary({
 									value:
 										order.kind === "paket"
 											? `${order.product.hours} jam · ${order.product.days} hari`
-											: order.yearly
-												? "Tahunan"
-												: "Bulanan",
+											: order.upgrade
+												? "Prorata · sisa 13 dari 31 hari"
+												: order.yearly
+													? "Tahunan"
+													: "Bulanan",
 								},
 							]),
 					{ label: "Biaya tambahan", value: rupiah(0) },
-					...(due !== undefined && due < total
+					...(paid > 0
+						? [{ label: "Sudah dibayar", value: rupiah(paid) }]
+						: []),
+					...(due !== undefined && (due < total || paid > 0)
 						? [
 								{ label: "Bayar sekarang", value: rupiah(due) },
-								{ label: "Sisa pelunasan", value: rupiah(total - due) },
+								{
+									label: "Sisa pelunasan",
+									value: rupiah(Math.max(0, total - paid - due)),
+								},
 							]
 						: []),
 				]}
@@ -151,7 +162,8 @@ export function Checkout({
 			setError("Saldo paket belum cukup untuk durasi ini.");
 			return;
 		}
-		const id = `SP-${Date.now().toString().slice(-7)}`;
+		const started = Date.now();
+		const id = `SP-${started.toString().slice(-7)}`;
 		const params = new URLSearchParams(
 			Object.entries(search).flatMap(([key, value]) =>
 				typeof value === "string" ? [[key, value]] : [],
@@ -159,7 +171,7 @@ export function Checkout({
 		);
 		params.set("metode", method);
 		params.set("booking", id);
-		params.set("mulai", String(Date.now()));
+		params.set("mulai", String(started));
 		if (booking) {
 			if (
 				slotStatus(
@@ -188,6 +200,8 @@ export function Checkout({
 				paid: method === "kredit" ? total : 0,
 				source: "Web",
 				status: instant ? "Terkonfirmasi" : "Menunggu bayar",
+				holdExpiresAt: instant ? undefined : started + holdDurationMs,
+				pendingMethod: instant ? undefined : method === "dp" ? "dp" : "qris",
 			};
 			update((previous) => ({
 				...previous,
@@ -366,12 +380,21 @@ export function CheckoutStatus({
 	const method =
 		queryValue(search, "metode") ??
 		(order.kind === "sewa" ? "qris" : "transfer");
-	const bookingId = queryValue(search, "booking") ?? "SP-1042";
-	const entry = state.bookings.find((booking) => booking.id === bookingId);
+	const bookingId =
+		queryValue(search, "booking") ??
+		(order.kind === "langganan"
+			? "INV-2027-01"
+			: order.kind === "paket"
+				? "PKT-203"
+				: "SP-1042");
+	const entry =
+		order.kind === "sewa"
+			? state.bookings.find((booking) => booking.id === bookingId)
+			: undefined;
 	const total = entry?.total ?? order.total;
 	const requested = queryValue(search, "status");
 	const [status, setStatus] = useState<keyof typeof statuses>(
-		requested && requested in statuses
+		requested && Object.hasOwn(statuses, requested)
 			? (requested as keyof typeof statuses)
 			: "menunggu",
 	);
@@ -409,6 +432,10 @@ export function CheckoutStatus({
 	}, [rawStart, order.kind, status, bookingId, update]);
 
 	function simulatePayment() {
+		if (entry && isHoldExpired(entry)) {
+			setStatus("rekonsiliasi");
+			return;
+		}
 		if (order.kind === "sewa") {
 			update((previous) => ({
 				...previous,
@@ -427,6 +454,13 @@ export function CheckoutStatus({
 			update((previous) => ({ ...previous, renewal: true }));
 		}
 		setStatus("berhasil");
+		const params = new URLSearchParams(window.location.search);
+		params.set("status", "berhasil");
+		window.history.replaceState(
+			null,
+			"",
+			`/checkout/${draftId}/status?${params}`,
+		);
 	}
 	const info = statuses[status];
 	const successTitle =
@@ -593,7 +627,16 @@ export function CheckoutStatus({
 				<Summary
 					order={order}
 					total={total}
-					due={status === "berhasil" && method === "venue" ? 0 : due}
+					paid={
+						status === "berhasil"
+							? method === "venue"
+								? 0
+								: method === "dp"
+									? Math.ceil(total * 0.3)
+									: total
+							: entry?.paid
+					}
+					due={status === "berhasil" ? 0 : due}
 				/>
 			</div>
 		</main>

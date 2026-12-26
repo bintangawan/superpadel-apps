@@ -494,18 +494,15 @@ export function AuditPage({
 		: auditRows;
 	if (denied)
 		return (
-			<Surface>
-				<Empty
+			<>
+				<PageTitle
 					title="Akses audit dibatasi"
 					description="Gunakan akun yang memiliki izin melihat log audit."
-					action={
-						<ActionLink href="/platform/venue">
-							Kembali ke daftar venue
-						</ActionLink>
-					}
 				/>
-			</Surface>
+				<ActionLink href="/platform/venue">Kembali ke daftar venue</ActionLink>
+			</>
 		);
+
 	return (
 		<>
 			<PageTitle

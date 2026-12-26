@@ -80,6 +80,24 @@ export function SignIn({ next }: { next?: string }) {
 						Daftarkan venue
 					</Link>
 				</div>
+				{!next && (
+					<details className="mt-4 text-sm">
+						<summary className="cursor-pointer font-semibold text-primary">
+							Pratinjau dashboard
+						</summary>
+						<div className="mt-3 flex flex-wrap gap-2">
+							<ActionLink variant="neutral" href="/akun/booking">
+								Pemain
+							</ActionLink>
+							<ActionLink variant="neutral" href="/admin/rally-padel-kemang">
+								Venue
+							</ActionLink>
+							<ActionLink variant="neutral" href="/platform/venue">
+								Platform
+							</ActionLink>
+						</div>
+					</details>
+				)}
 			</Surface>
 		</main>
 	);

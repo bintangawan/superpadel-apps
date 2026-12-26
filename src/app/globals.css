@@ -56,9 +56,6 @@
 .headline-balance {
 	text-wrap: balance;
 }
-.tabular-nums {
-	font-variant-numeric: tabular-nums;
-}
 .surface-grid {
 	background-image:
 		linear-gradient(#ffffff14 1px, transparent 1px),
@@ -105,4 +102,23 @@
 			#081c1b25 100%
 		);
 	}
+}
+
+.occupancy-progress {
+	appearance: none;
+	overflow: hidden;
+	border-radius: 999px;
+	background: var(--color-neutral-surface);
+	color: var(--color-primary);
+}
+.occupancy-progress::-webkit-progress-bar {
+	background: var(--color-neutral-surface);
+}
+.occupancy-progress::-webkit-progress-value {
+	background: var(--color-primary);
+	border-radius: 999px;
+}
+.occupancy-progress::-moz-progress-bar {
+	background: var(--color-primary);
+	border-radius: 999px;
 }

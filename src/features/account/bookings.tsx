@@ -15,6 +15,7 @@ import {
 	courts,
 	dateAt,
 	dateLabel,
+	holdDurationMs,
 	paymentLabel,
 	rupiah,
 	slotPrice,
@@ -23,7 +24,7 @@ import {
 	venueHref,
 	venueName,
 } from "@/features/demo/data";
-import { slotStatus, useDemo } from "@/features/demo/store";
+import { isHoldExpired, slotStatus, useDemo } from "@/features/demo/store";
 import { Dialog, downloadText, Tabs } from "@/ui/interactive";
 import {
 	ActionLink,
@@ -40,7 +41,7 @@ import {
 } from "@/ui/primitives";
 
 function paymentHref(booking: Booking) {
-	return `/checkout/sewa/status?${new URLSearchParams({ booking: booking.id, metode: "pelunasan", lapangan: courts.find((court) => court.name === booking.court)?.id ?? "court-1", tanggal: booking.date, jam: String(booking.start), durasi: String(booking.duration) })}`;
+	return `/checkout/sewa/status?${new URLSearchParams({ booking: booking.id, metode: booking.holdExpiresAt && booking.status === "Menunggu bayar" ? (booking.pendingMethod ?? "qris") : "pelunasan", ...(booking.holdExpiresAt && booking.status === "Menunggu bayar" ? { mulai: String(booking.holdExpiresAt - holdDurationMs) } : {}), lapangan: courts.find((court) => court.name === booking.court)?.id ?? "court-1", tanggal: booking.date, jam: String(booking.start), durasi: String(booking.duration) })}`;
 }
 
 export function AccountBookings() {
@@ -48,12 +49,16 @@ export function AccountBookings() {
 	const [tab, setTab] = useState("Mendatang");
 	const [filter, setFilter] = useState("");
 	const [venue, setVenue] = useState("");
-	const list = state.bookings.filter(
-		(item) =>
-			item.source === "Web" &&
-			(item.name === state.profile.name ||
-				item.contact === state.profile.email),
-	);
+	const list = state.bookings
+		.map((item) =>
+			isHoldExpired(item) ? { ...item, status: "Kedaluwarsa" as const } : item,
+		)
+		.filter(
+			(item) =>
+				item.source === "Web" &&
+				(item.name === state.profile.name ||
+					item.contact === state.profile.email),
+		);
 	const bookings = list.filter(
 		(item) =>
 			(tab === "Mendatang") ===
@@ -83,7 +88,7 @@ export function AccountBookings() {
 				/>
 				<select
 					aria-label="Filter venue"
-					className={`${inputClass} w-auto max-w-full`}
+					className={`${inputClass} !w-auto max-w-full`}
 					value={venue}
 					onChange={(event) => setVenue(event.target.value)}
 				>
@@ -92,7 +97,7 @@ export function AccountBookings() {
 				</select>
 				<select
 					aria-label="Filter status booking"
-					className={`${inputClass} w-auto max-w-full`}
+					className={`${inputClass} !w-auto max-w-full`}
 					value={filter}
 					onChange={(event) => setFilter(event.target.value)}
 				>
@@ -201,7 +206,8 @@ export function BookingDetail({ id }: { id: string }) {
 	const court = courts.find((item) => item.name === booking.court) ?? courts[0];
 	const newPrice = slotPrice(court, hour, booking.duration);
 	const current =
-		booking.status === "Terkonfirmasi" || booking.status === "Menunggu bayar";
+		booking.status === "Terkonfirmasi" ||
+		(booking.status === "Menunggu bayar" && !isHoldExpired(booking));
 	const futureDate = date || dateAt(1, booking.date);
 
 	function change() {
@@ -403,7 +409,12 @@ export function BookingDetail({ id }: { id: string }) {
 								onChange={(event) => setHour(Number(event.target.value))}
 							>
 								{Array.from(
-									{ length: 16 - booking.duration + 1 },
+									{
+										length:
+											(court.type === "Indoor" ? 16 : 15) -
+											booking.duration +
+											1,
+									},
 									(_, index) => index + 7,
 								).map((time) => (
 									<option value={time} key={time}>

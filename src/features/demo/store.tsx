@@ -3,8 +3,10 @@
 import {
 	createContext,
 	type ReactNode,
+	useCallback,
 	useContext,
 	useEffect,
+	useRef,
 	useState,
 } from "react";
 import { type Booking, seedBookings } from "./data";
@@ -50,29 +52,30 @@ const Demo = createContext<{
 
 export function DemoProvider({ children }: { children: ReactNode }) {
 	const [state, setState] = useState(initial);
-	const [ready, setReady] = useState(false);
+	const current = useRef(initial);
 	useEffect(() => {
 		try {
 			const saved = localStorage.getItem(key);
-			if (saved) setState({ ...initial, ...JSON.parse(saved) });
+			if (saved) {
+				const restored = { ...initial, ...JSON.parse(saved) } as DemoState;
+				current.current = restored;
+				setState(restored);
+			}
 		} catch {
 			// A restricted browser can still use in-memory demo state.
 		}
-		setReady(true);
 	}, []);
-	useEffect(() => {
-		if (!ready) return;
+	const update = useCallback((change: (previous: DemoState) => DemoState) => {
+		const next = change(current.current);
+		current.current = next;
+		setState(next);
 		try {
-			localStorage.setItem(key, JSON.stringify(state));
+			localStorage.setItem(key, JSON.stringify(next));
 		} catch {
 			// Persistence is optional for the demo.
 		}
-	}, [state, ready]);
-	return (
-		<Demo.Provider value={{ state, update: setState }}>
-			{children}
-		</Demo.Provider>
-	);
+	}, []);
+	return <Demo.Provider value={{ state, update }}>{children}</Demo.Provider>;
 }
 
 export function useDemo() {
@@ -87,6 +90,14 @@ export function overlaps(
 	other: { start: number; duration: number },
 ) {
 	return start < other.start + other.duration && other.start < start + duration;
+}
+
+export function isHoldExpired(booking: Booking) {
+	return (
+		booking.status === "Menunggu bayar" &&
+		booking.holdExpiresAt !== undefined &&
+		booking.holdExpiresAt <= Date.now()
+	);
 }
 
 export function slotStatus(
@@ -107,6 +118,7 @@ export function slotStatus(
 	const booking = state.bookings.find(
 		(item) =>
 			item.id !== skipId &&
+			!isHoldExpired(item) &&
 			item.date === date &&
 			item.court === court &&
 			["Terkonfirmasi", "Menunggu bayar", "Selesai"].includes(item.status) &&
