@@ -21,12 +21,12 @@ Diskon tahunan 15% berlaku atas total harga 12 bulan. Harga paket member, sewa l
 | Dashboard pemain, laporan dasar, dan ekspor CSV | Ya | Ya |
 | Paket kredit jam, riwayat saldo, pembelian, dan perpanjangan mandiri | Ya | Ya |
 | Daftar member yang mendekati kedaluwarsa dan tombol kirim pengingat manual via WA | Ya | Ya |
-| Nomor WhatsApp Business venue dan pengingat perpanjangan terjadwal | — | Ya |
+| Koneksi WhatsApp Web venue dan pengingat perpanjangan terjadwal | — | Ya |
 | Riwayat pengiriman dan laporan perpanjangan dari tautan pengingat | — | Ya |
 
 Pemilik memilih Basic atau Pro, siklus bulanan atau tahunan, dan membayar invoice sebelum paket aktif. Dashboard menampilkan paket aktif, akhir periode, invoice, dan riwayat pembayaran. Perpanjangan dilakukan lewat invoice baru. Upgrade aktif setelah pembayaran selisih proporsional untuk sisa periode. Downgrade, perubahan siklus, dan pembatalan langganan berlaku di akhir periode aktif. Saat langganan habis, venue masih bisa melihat dan menangani reservasi lama. Booking baru, pembelian paket baru, dan pengiriman otomatis berhenti sampai venue memperpanjang.
 
-Kuota WhatsApp Pro diatur per venue dan terlihat di dashboard. Jumlah pesan yang termasuk paket ditetapkan setelah biaya penyedia terverifikasi. Ketika kuota habis, pengiriman otomatis ditahan dan admin masih bisa memakai tombol kirim manual. Biaya pesan tambahan memerlukan persetujuan venue.
+Pro mencakup maksimal 100 percobaan pengiriman pengingat WhatsApp otomatis per venue per bulan kalender. Dashboard menampilkan kuota terpakai, sisa kuota, dan tanggal reset.
 
 ## Pengguna dan akses
 
@@ -55,7 +55,7 @@ Kuota WhatsApp Pro diatur per venue dan terlihat di dashboard. Jumlah pesan yang
 - **Reservasi.** Cari berdasarkan kode, tanggal, nama, atau nomor kontak. Lihat detail pembayaran, ubah jadwal, batalkan, tangani no-show, dan catat alasan untuk penyesuaian atau refund.
 - **Paket dan anggota.** Atur paket yang dijual, masa berlaku, harga, dan slot yang bisa ditukar. Lihat saldo, transaksi, kedaluwarsa, serta riwayat pembelian. Penyesuaian kredit manual perlu alasan dan jejak audit.
 - **Laporan.** Filter dan ekspor CSV berdasarkan periode, lapangan, serta jenis transaksi. Pisahkan nilai booking, pembayaran yang diterima, pelunasan tertunda, pengembalian dana, dan penjualan paket.
-- **Pengaturan.** Atur profil publik, kebijakan pembatalan, akses staf, metode pembayaran, serta paket SaaS dan invoice. Pro juga punya pengaturan koneksi WhatsApp Business, templat, jadwal, kuota, dan status kirim.
+- **Pengaturan.** Atur profil publik, kebijakan pembatalan, akses staf, metode pembayaran, serta paket SaaS dan invoice. Pro juga punya pemindaian QR WhatsApp Web, status koneksi, kontrol jeda pengingat, kuota, dan riwayat pengiriman.
 
 ## Dashboard penyewa
 
@@ -81,10 +81,27 @@ Status booking mencakup menunggu pembayaran, terkonfirmasi, selesai, kedaluwarsa
 - Paket member berupa kredit durasi. Contohnya 10 jam berlaku 30 hari. Venue menentukan harga, kuota, durasi berlaku, dan slot yang bisa dibayar dengan paket. Simpan kredit sebagai menit.
 - Pembayaran pembelian atau perpanjangan yang berhasil mengaktifkan satu paket. Bila paket lama masih aktif, paket baru mulai setelah paket lama berakhir. Pemain masih bisa memakai sisa kredit lama sampai kedaluwarsa. Saldo lama tidak ikut pindah ke paket baru.
 - Paket yang dipakai harus aktif untuk waktu bermain, sesuai lapangan dan jam yang dipilih, serta memiliki kredit yang cukup. Sistem mencatat pembelian, pemakaian, pengembalian menurut kebijakan, dan penyesuaian dalam riwayat kredit.
-- Pro menghubungkan nomor pengirim melalui WhatsApp Business Platform. Nomor pemain disimpan bersama persetujuan menerima pengingat dari venue tersebut. Kredensial penyedia disimpan di server.
-- Pengingat default dikirim pada H−7 dan H−1 sesuai tanggal lokal venue, dengan templat yang disetujui penyedia. Isi pesan mencakup nama venue, tanggal kedaluwarsa, saldo jam, serta tautan perpanjang ke dashboard pemain.
-- Hentikan pengingat bila pemain berhenti berlangganan pesan, telah memperpanjang paket tersebut, atau Pro berakhir. Periksa kondisi ini lagi sebelum pengiriman. Catat status antre, terkirim, gagal, atau dilewati. Percobaan ulang untuk gangguan sementara harus mencegah pengiriman duplikat.
-- Tautan pengingat mengaitkan transaksi perpanjangan dengan pengingat pada laporan venue. Tautan membuka dashboard melalui autentikasi jika sesi pemain sudah berakhir.
+
+### Koneksi WhatsApp Web
+
+- Gunakan `whatsapp-web.js` di worker Node.js dengan Chromium. Pemilik venue menghubungkan satu nomor operasional miliknya lewat QR dari menu Perangkat tertaut. Satu nomor hanya bisa terhubung ke satu venue pada satu waktu. [Dokumentasi proyek](https://github.com/pedroslopez/whatsapp-web.js)
+- Tampilkan status menunggu pemindaian, tersambung, dijeda, atau terputus. Simpan sesi di penyimpanan persisten yang terisolasi per venue dan hanya bisa diakses worker. Hanya pemilik venue yang bisa menautkan, menjeda, atau memutus sesi dari dashboard.
+- Library ini tidak resmi. Batas pengiriman di bawah adalah kuota internal SuperPadel, dan pemblokiran tetap bisa terjadi meski kuota dipatuhi. Jika muncul peringatan, pembatasan akun, atau sesi terputus, hentikan otomatisasi untuk venue tersebut dan beri tahu pemilik. Pemilik dapat memeriksa daftar pengingat dari dashboard.
+
+### Jadwal, persetujuan, dan kuota
+
+- Kirim pesan transaksi satu-ke-satu kepada member yang memilih ikut. Pemain mengaktifkan pengingat dari dashboard dan mengonfirmasi nomor dengan mengirim kode sekali pakai ke WhatsApp venue. Simpan nomor terverifikasi, waktu persetujuan, dan venue. Pemain bisa menarik persetujuan dari dashboard atau mengirim `STOP` lewat chat. Jika pemain mengganti nomor, minta persetujuan lagi.
+- Jadwalkan pengingat pada H−7 dan H−1 pukul 10.00 waktu lokal venue. Maksimal dua pesan per periode paket. Pesan berisi nama venue, akhir masa aktif, saldo jam, dan tautan perpanjang. Tautan mengarahkan ke dashboard dengan login bila diperlukan, serta mengaitkan transaksi berikutnya dengan pengingat di laporan.
+- **Kuota 100 percobaan pengiriman otomatis per bulan kalender per venue.** Reset tanggal 1 pukul 00.00 waktu lokal venue. Jika setiap member mendapat dua pesan dalam bulan yang sama, kuota mencakup hingga 50 member. Jatah yang tersisa tidak dibawa ke bulan berikutnya, dan menautkan ulang atau mengganti nomor tidak mereset pemakaian.
+- Sisihkan satu kuota secara atomik sebelum worker memanggil fungsi kirim. Pesan yang sudah dicoba kirim tetap terhitung meski hasilnya belum diketahui. Pengingat yang dilewati sebelum pengiriman, seperti karena kuota habis atau pemain telah memperpanjang, tidak terhitung. Tombol kirim manual membuka chat agar staf dapat meninjaunya sendiri dan tidak memakai kuota otomatis.
+- Sebelum mengirim, verifikasi Pro masih aktif, koneksi tersambung, persetujuan masih berlaku, paket belum diperpanjang, tanggal pengingat masih relevan, dan kuota tersedia. Saat kuota habis, tandai pengingat berikutnya sebagai dilewati. Lewati juga pengingat yang tanggal kirimnya sudah berlalu ketika kuota reset atau koneksi pulih.
+- Gunakan satu identitas job untuk pasangan venue, periode paket, dan jenis pengingat. Simpan status antre, dicoba, terkirim, gagal, atau dilewati beserta alasannya. Jika hasil pengiriman tidak pasti, tampilkan statusnya untuk ditinjau dan jangan kirim ulang otomatis.
+
+## Integrasi dan biaya awal
+
+- Gunakan library sumber terbuka, lingkungan development lokal, dan sandbox penyedia untuk menguji pembayaran online. Untuk pilot, booking bisa dibayar di venue, dan pembelian paket member serta invoice langganan bisa dibayar via transfer dengan verifikasi manual. Simpan waktu, nominal, referensi, dan petugas yang mengonfirmasi. QRIS produksi diaktifkan saat venue membutuhkannya.
+- Gunakan SMTP yang sudah tersedia atau layanan email dengan jatah gratis untuk verifikasi dan bukti transaksi. Worker WhatsApp memerlukan runtime Chromium dan penyimpanan sesi. Kapasitas infrastruktur mengikuti kebutuhan pilot.
+- Gunakan interface pengiriman yang sama untuk antrean, status, dan kuota. Pertimbangkan WhatsApp Business Platform saat kuota rutin habis, sesi WhatsApp Web sering terputus, atau venue membutuhkan dukungan pengiriman resmi.
 
 ## Aturan data dan operasional
 
@@ -101,7 +118,7 @@ Status booking mencakup menunggu pembayaran, terkonfirmasi, selesai, kedaluwarsa
 | 1. Fondasi venue | Pemilik membuat venue dan mengundang staf. Dua venue dapat mengelola data masing-masing. Pengunjung melihat katalog, harga, dan jadwal sesuai zona waktu venue. |
 | 2. Reservasi dan pembayaran | Pemain dan staf membuat booking di kalender yang sama. Dua permintaan atas slot yang sama hanya bisa menghasilkan satu booking. DP dan pelunasan tercatat, hold kedaluwarsa dilepas, serta webhook berulang dan pembayaran terlambat ditangani sesuai aturan. |
 | 3. Dashboard dan paket member | Pemain melihat bukti pembayaran, memakai saldo, dan memperpanjang paket. Admin melakukan reschedule, pembatalan, refund, dan ekspor. Riwayat saldo serta pemasukan bisa direkonsiliasi dengan transaksi. |
-| 4. Langganan SaaS dan Pro | Invoice bulanan dan tahunan sesuai tabel harga. Fitur Pro hanya dapat dijalankan dengan paket aktif. Nomor resmi yang terhubung mengirim pengingat kepada pemain yang setuju, tanpa pengiriman ulang untuk pengingat yang sama. |
-| 5. Verifikasi sebelum rilis | Jalankan alur penuh di seluler dan desktop, uji isolasi venue, duplikasi dan keterlambatan pembayaran, pemakaian paket bersamaan, serta pengingat yang dibatalkan setelah perpanjangan. Verifikasi checkout dan WhatsApp di lingkungan uji penyedia, lalu lakukan uji penerimaan dengan venue pilot. |
+| 4. Langganan SaaS dan Pro | Invoice bulanan dan tahunan sesuai tabel harga. Pemilik Pro bisa menautkan nomor via QR. Pengingat hanya dikirim kepada pemain yang setuju. Dua worker tidak bisa mengirim job yang sama atau melampaui kuota. Pengiriman ke-101 ditolak dan kuota reset pada awal bulan lokal venue. |
+| 5. Verifikasi sebelum rilis | Jalankan alur penuh di seluler dan desktop. Uji isolasi venue, duplikasi dan keterlambatan pembayaran, pemakaian paket bersamaan, pengingat yang dibatalkan setelah perpanjangan atau `STOP`, serta sesi yang putus. Verifikasi checkout di sandbox dan pengingat dengan nomor uji yang menyetujui pesan, lalu lakukan uji penerimaan dengan venue pilot. |
 
-Keputusan sebelum aktivasi produksi mencakup penyedia payment gateway, konfigurasi pencairan ke venue, penyedia email verifikasi/transaksi, nomor dan templat WhatsApp Business yang disetujui, serta kuota Pro berdasarkan biaya pengiriman. Kebijakan batal, pindah jadwal, DP, dan pengembalian dana dapat dikonfigurasi per venue dan tampil sebelum pemain membayar.
+Sebelum pilot, siapkan kanal email transaksi, rekening untuk transfer manual, serta nomor WhatsApp dan penyimpanan sesi tiap venue Pro. Sebelum mengaktifkan QRIS produksi, verifikasi biaya transaksi dan konfigurasi pencairan ke venue. Kebijakan batal, pindah jadwal, DP, dan pengembalian dana dapat dikonfigurasi per venue dan tampil sebelum pemain membayar.
