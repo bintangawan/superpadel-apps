@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 
+import { AppProviders } from "./providers";
+
 import "./globals.css";
 
 const inter = Inter({
@@ -19,7 +21,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id" className={inter.variable}>
       <body className="min-h-dvh bg-canvas font-sans text-ink antialiased">
-        {children}
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );
