@@ -19,6 +19,19 @@ Route handler tRPC tersedia di `/api/trpc`. Cek endpoint publik `/api/trpc/healt
 
 ## Supabase Auth
 
-Salin `.env.example` ke `.env` jika belum ada. Isi URL proyek dan publishable key dari dashboard Supabase, lalu jalankan ulang Next.js. Aktifkan konfirmasi email di konfigurasi Auth untuk alur login pemain. Simpan kredensial privat di variabel server tanpa awalan `NEXT_PUBLIC_`.
+Salin `.env.example` ke `.env` jika belum ada. Isi URL proyek dan publishable key dari dashboard Supabase, lalu jalankan ulang server dev. Untuk deployment, isi variabel publik sebelum menjalankan `npm run build`. Aktifkan konfirmasi email di konfigurasi Auth untuk alur login pemain. Simpan kredensial privat di variabel server tanpa awalan `NEXT_PUBLIC_`.
 
 Proxy Next.js menangani penyegaran cookie pada area privat. Prosedur tRPC yang memerlukan login memakai `protectedProcedure` untuk memverifikasi akun dan email. Otorisasi venue dan data tetap diterapkan di use case masing-masing saat fitur ditambahkan.
+
+## Database
+
+- `DATABASE_URL` memakai **transaction pooler** Supabase untuk runtime. Drizzle mengakses PostgreSQL melalui Postgres.js dengan prepared statements dimatikan.
+- `DATABASE_MIGRATION_URL` memakai koneksi **direct** atau **session pooler** Supabase untuk migrasi. Pakai role migrasi terpisah dan simpan kedua URL di sisi server.
+- Schema `app` berisi data aplikasi. Biarkan schema ini di luar daftar exposed schemas Supabase Data API.
+- Halaman awal dan endpoint health dapat dijalankan dengan `.env` kosong. Operasi database dan Auth yang nyata memerlukan konfigurasi Supabase.
+
+```sh
+npm run db:generate   # buat migrasi dari perubahan schema Drizzle
+npm run db:check      # periksa riwayat migrasi
+npm run db:migrate    # terapkan migrasi ke database yang dikonfigurasi
+```
