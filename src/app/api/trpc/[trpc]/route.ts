@@ -11,6 +11,9 @@ function handler(request: Request) {
     req: request,
     router: appRouter,
     createContext: () => createTRPCContext({ headers: request.headers }),
+    responseMeta: () => ({
+      headers: new Headers({ "Cache-Control": "private, no-store" }),
+    }),
   });
 }
 
