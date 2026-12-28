@@ -29,6 +29,24 @@ const access = [
 	part({ sub: id, exp, role: "authenticated" }),
 	part("local-fixture"),
 ].join(".");
+const playerId = crypto.randomUUID();
+const player = { ...user, id: playerId, email: "new-player@example.test" };
+const signupPassword = crypto.randomUUID();
+const playerAccess = [
+	part({ alg: "HS256", typ: "JWT" }),
+	part({ sub: playerId, exp, role: "authenticated" }),
+	part("player-fixture"),
+].join(".");
+let signupCount = 0;
+const playerSession = () =>
+	JSON.stringify({
+		user: player,
+		access_token: playerAccess,
+		refresh_token: "player-refresh",
+		expires_in: 3600,
+		expires_at: exp,
+		token_type: "bearer",
+	});
 const auth = createServer(async (req, res) => {
 	res.setHeader("Access-Control-Allow-Origin", origin);
 	res.setHeader(
@@ -39,11 +57,48 @@ const auth = createServer(async (req, res) => {
 	res.setHeader("Content-Type", "application/json");
 	if (req.method === "OPTIONS") return res.end();
 	const path = req.url.split("?")[0];
-	if (path === "/auth/v1/otp") return res.end("{}");
+	if (
+		path === "/auth/v1/signup" ||
+		path === "/auth/v1/token" ||
+		path === "/auth/v1/otp" ||
+		path === "/auth/v1/resend"
+	) {
+		let body = "";
+		for await (const chunk of req) body += chunk;
+		const input = JSON.parse(body);
+		if (path === "/auth/v1/otp") {
+			assert.equal(input.create_user, false);
+			return res.end("{}");
+		}
+		if (path === "/auth/v1/resend") {
+			assert.equal(input.type, "signup");
+			return res.end("{}");
+		}
+		if (path === "/auth/v1/signup") {
+			signupCount++;
+			assert.equal(input.email, player.email);
+			assert.equal(input.password, signupPassword);
+			assert.deepEqual(input.data, {
+				displayName: "Sari Putri",
+				phone: "+6281234567890",
+			});
+			player.user_metadata = input.data;
+			return res.end(JSON.stringify({ ...player, email_confirmed_at: null }));
+		}
+		if (input.email === player.email && input.password === signupPassword)
+			return res.end(playerSession());
+	}
+	if (
+		path === "/auth/v1/user" &&
+		req.headers.authorization === `Bearer ${playerAccess}`
+	)
+		return res.end(JSON.stringify(player));
 	if (path === "/auth/v1/verify") {
 		let body = "";
 		for await (const chunk of req) body += chunk;
 		const { token, email } = JSON.parse(body);
+		if (token === "123456" && email === player.email)
+			return res.end(playerSession());
 		if (token === "543210" && email === user.email)
 			return res.end(
 				JSON.stringify({
@@ -81,7 +136,7 @@ try {
 		venue.id,
 		"Wrong database or app not running",
 	);
-	await sql`insert into auth.users(id) values (${id})`;
+	await sql`insert into auth.users(id) values (${id}),(${playerId})`;
 	await sql`insert into app.profiles(id,display_name,platform_admin) values (${id},'Pilot',true)`;
 	await sql`insert into app.venue_members(user_id,venue_id,role) values (${id},${venue.id},'owner')`;
 	auth.listen(55474, "127.0.0.1");
@@ -115,6 +170,45 @@ try {
 		if (/^\/(akun|admin|platform)/.test(path))
 			assert.ok(!/\/(masuk|akses)/.test(new URL(page.url()).pathname), path);
 	};
+	await open("/masuk?next=%2Fakun%2Fprofil");
+	await page.getByRole("link", { name: "Daftar sekarang" }).click();
+	await page.waitForURL("**/daftar?**");
+	await page.locator('[name="displayName"]').fill(" Sari Putri ");
+	await page.locator('[name="email"]').fill(player.email);
+	await page.locator('[name="phone"]').fill("0812-3456-7890");
+	await page.locator('[name="password"]').fill(signupPassword);
+	await page.locator('[name="confirmPassword"]').fill("wrong-password");
+	await page.getByRole("button", { name: "Buat akun" }).click();
+	await page.getByText("Konfirmasi kata sandi belum cocok.").waitFor();
+	assert.equal(signupCount, 0);
+	await page.locator('[name="confirmPassword"]').fill(signupPassword);
+	await page.getByRole("button", { name: "Buat akun" }).click();
+	await page.waitForURL("**/verifikasi?**");
+	assert.equal(signupCount, 1);
+	await page.getByRole("button", { name: "Kirim ulang" }).click();
+	await page.getByText("Kode baru sudah dikirim.").waitFor();
+	await page.locator('[name="code"]').fill("123456");
+	await page.getByRole("button", { name: "Verifikasi dan lanjut" }).click();
+	await page.waitForURL("**/akun/profil");
+
+	assert.equal(await page.locator('[name="name"]').inputValue(), "Sari Putri");
+	assert.equal(
+		await page.locator('[name="phone"]').inputValue(),
+		"+6281234567890",
+	);
+	const [profile] =
+		await sql`select platform_admin, exists(select from app.venue_members where user_id=${playerId}) as member from app.profiles where id=${playerId}`;
+	assert.equal(profile.platform_admin, false);
+	assert.equal(profile.member, false);
+	await page.getByRole("button", { name: "Keluar" }).click();
+	await page.waitForURL("**/masuk");
+	await page.locator('[name="email"]').fill(player.email);
+	await page.locator('[name="password"]').fill(signupPassword);
+	await page.getByRole("button", { name: "Masuk", exact: true }).click();
+	await page.waitForURL("**/akun/booking");
+	await page.getByRole("button", { name: "Keluar" }).click();
+	await page.waitForURL("**/masuk");
+	console.log("Player signup, OTP, role isolation and password login OK");
 	await open("/");
 	await page.getByRole("combobox", { name: "Pilih venue" }).selectOption(slug);
 	await page.locator('input[name="tanggal"]').fill(date);
@@ -136,6 +230,7 @@ try {
 	await slot.click();
 	await page.getByRole("link", { name: "Lanjut booking" }).click();
 	await page.waitForURL("**/masuk?**");
+	await page.getByRole("button", { name: "Masuk dengan kode email" }).click();
 	await page.getByRole("textbox", { name: "Email" }).fill(user.email);
 	await page.getByRole("button", { name: "Lanjut dengan email" }).click();
 	await page.waitForURL("**/verifikasi?**");
