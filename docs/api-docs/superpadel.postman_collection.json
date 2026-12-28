@@ -1,0 +1,104 @@
+{
+  "info": {
+    "name": "SuperPadel tRPC smoke",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "health 200",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/trpc/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"health 200\", () => { pm.response.to.have.status(200); const body = pm.response.json(); pm.expect(body.result.data.status).to.eql(\"ok\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "publicVenue.availability 200",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/trpc/publicVenue.availability?input=%7B%22slug%22%3A%22rally-padel-kemang%22%2C%22date%22%3A%222027-01-04%22%2C%22duration%22%3A1%7D"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"publicVenue.availability 200\", () => { pm.response.to.have.status(200); const body = pm.response.json(); pm.expect(body.result.data.courts.length).to.be.above(0); pm.expect(JSON.stringify(body.result.data)).not.to.match(/playerId|customer|contact|bookingId/); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "booking.getMine 401",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/trpc/booking.getMine"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"booking.getMine 401\", () => { pm.response.to.have.status(401); const body = pm.response.json(); pm.expect(body.error.data.code).to.eql(\"UNAUTHORIZED\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "venueCalendar.list 401",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/trpc/venueCalendar.list?input=%7B%22slug%22%3A%22rally-padel-kemang%22%7D"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"venueCalendar.list 401\", () => { pm.response.to.have.status(401); const body = pm.response.json(); pm.expect(body.error.data.code).to.eql(\"UNAUTHORIZED\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "publicVenue.availability 400",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/trpc/publicVenue.availability?input=%7B%22slug%22%3A%22rally-padel-kemang%22%2C%22date%22%3A%222027-02-30%22%2C%22duration%22%3A0%7D"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"publicVenue.availability 400\", () => { pm.response.to.have.status(400); const body = pm.response.json(); pm.expect(body.error.data.code).to.eql(\"BAD_REQUEST\"); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

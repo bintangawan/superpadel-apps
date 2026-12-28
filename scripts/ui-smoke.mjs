@@ -1,0 +1,199 @@
+// Run only against a separate local Next build and disposable Postgres database.
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { readdirSync } from "node:fs";
+import { chromium } from "playwright-core";
+import postgres from "postgres";
+
+const origin = "http://127.0.0.1:3011";
+const endpoint = "http://127.0.0.1:55474";
+const slug = "rally-padel-kemang";
+const url = new URL(process.env.TEST_DATABASE_URL);
+assert.equal(url.hostname, "127.0.0.1");
+const sql = postgres(url.href, { prepare: false });
+const id = crypto.randomUUID();
+const user = {
+	id,
+	aud: "authenticated",
+	role: "authenticated",
+	email: "pilot@example.test",
+	email_confirmed_at: new Date().toISOString(),
+	app_metadata: { provider: "email" },
+	user_metadata: {},
+};
+const exp = Math.floor(Date.now() / 1000) + 3600;
+const part = (x) => Buffer.from(JSON.stringify(x)).toString("base64url");
+const access = [
+	part({ alg: "HS256", typ: "JWT" }),
+	part({ sub: id, exp, role: "authenticated" }),
+	part("local-fixture"),
+].join(".");
+const auth = createServer(async (req, res) => {
+	res.setHeader("Access-Control-Allow-Origin", origin);
+	res.setHeader(
+		"Access-Control-Allow-Headers",
+		req.headers["access-control-request-headers"] ?? "*",
+	);
+	res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+	res.setHeader("Content-Type", "application/json");
+	if (req.method === "OPTIONS") return res.end();
+	const path = req.url.split("?")[0];
+	if (path === "/auth/v1/otp") return res.end("{}");
+	if (path === "/auth/v1/verify") {
+		let body = "";
+		for await (const chunk of req) body += chunk;
+		const { token, email } = JSON.parse(body);
+		if (token === "543210" && email === user.email)
+			return res.end(
+				JSON.stringify({
+					user,
+					access_token: access,
+					refresh_token: "local-test",
+					expires_in: 3600,
+					expires_at: exp,
+					token_type: "bearer",
+				}),
+			);
+	}
+	if (
+		path === "/auth/v1/user" &&
+		req.headers.authorization === `Bearer ${access}`
+	)
+		return res.end(JSON.stringify(user));
+	if (path === "/auth/v1/logout") return res.end("{}");
+	res.statusCode = 401;
+	res.end('{"message":"Unauthorized"}');
+});
+let browser;
+try {
+	const [venue] = await sql`select id from app.venues where slug=${slug}`;
+	assert.ok(venue, "Seed the disposable database first.");
+	const date = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+	const target = { slug, date, duration: 1 };
+	const schedule = await (
+		await fetch(
+			`${origin}/api/trpc/publicVenue.availability?input=${encodeURIComponent(JSON.stringify(target))}`,
+		)
+	).json();
+	assert.equal(
+		schedule.result?.data?.id,
+		venue.id,
+		"Wrong database or app not running",
+	);
+	await sql`insert into auth.users(id) values (${id})`;
+	await sql`insert into app.profiles(id,display_name,platform_admin) values (${id},'Pilot',true)`;
+	await sql`insert into app.venue_members(user_id,venue_id,role) values (${id},${venue.id},'owner')`;
+	auth.listen(55474, "127.0.0.1");
+	await once(auth, "listening");
+	browser = await chromium.launch({
+		channel: process.env.BROWSER_CHANNEL ?? "msedge",
+		headless: true,
+	});
+	const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+	page.setDefaultTimeout(10000);
+	const errors = [];
+	page.on("pageerror", (e) => errors.push(e.message));
+	page.on("response", (r) => {
+		if (r.status() >= 500)
+			errors.push(`${r.url().split("?")[0]} ${r.status()}`);
+	});
+	await page.route("**/*", (r) =>
+		[origin, endpoint].includes(new URL(r.request().url()).origin)
+			? r.continue()
+			: r.abort(),
+	);
+	const open = async (path) => {
+		const res = await page.goto(origin + path, { waitUntil: "networkidle" });
+		assert.ok(res.ok(), `${path} ${res.status()}`);
+		const body = await page.locator("body").innerText();
+		assert.doesNotMatch(
+			body,
+			/Halaman belum berhasil dimuat|Application error|Internal Server Error|This page could not be found/i,
+			path,
+		);
+		if (/^\/(akun|admin|platform)/.test(path))
+			assert.ok(!/\/(masuk|akses)/.test(new URL(page.url()).pathname), path);
+	};
+	await page.goto(`${origin}/akun/booking`);
+	await page.waitForURL("**/masuk?**");
+	await open(`/venue/${slug}/jadwal`);
+	await page.locator('input[type="date"]').fill(date);
+	await page.waitForLoadState("networkidle");
+	const slot = page.getByRole("button", { name: /Rp/ }).first();
+	await slot.click();
+	await page.getByRole("link", { name: "Lanjut booking" }).click();
+	await page.waitForURL("**/masuk?**");
+	await page.getByRole("textbox", { name: "Email" }).fill(user.email);
+	await page.getByRole("button", { name: "Lanjut dengan email" }).click();
+	await page.waitForURL("**/verifikasi?**");
+	await page.locator('[name="code"]').fill("543210");
+	await page.getByRole("button", { name: "Verifikasi dan lanjut" }).click();
+	await page.waitForURL("**/checkout/sewa?**");
+	await page.getByRole("button", { name: "Konfirmasi booking" }).click();
+	await page.waitForURL("**/checkout/sewa/status?**");
+	await page.getByText("Terkonfirmasi", { exact: true }).first().waitFor();
+	const booking = new URL(page.url()).searchParams.get("booking");
+	assert.ok(booking);
+	console.log("Checkout, OTP fixture, receipt OK");
+	const routes = readdirSync("src/app", { recursive: true })
+		.map(String)
+		.map((p) => p.replaceAll("\\", "/"))
+		.filter((p) => p.endsWith("page.tsx"))
+		.map(
+			(p) =>
+				`/${p
+					.replace("(public)/", "")
+					.replace(/\/?page.tsx$/, "")
+					.replace("[slug]", slug)
+					.replace("[venueSlug]", slug)
+					.replace("[draftId]", "sewa")
+					.replace(
+						"[id]",
+						p.includes("booking/")
+							? booking
+							: p.includes("member/")
+								? "dimas"
+								: p.includes("paket/")
+									? "paket-10-jam"
+									: slug,
+					)}`,
+		);
+	await page.setViewportSize({ width: 1280, height: 850 });
+	for (const path of routes) {
+		await open(path.endsWith("/status") ? `${path}?booking=${booking}` : path);
+		if (path.endsWith(`/booking/${booking}`))
+			await page.getByText("Terkonfirmasi", { exact: true }).first().waitFor();
+		if (path.endsWith("/kalender"))
+			await page.getByRole("button", { name: "Booking manual" }).waitFor();
+	}
+	console.log(routes.length, "routes rendered");
+	await open(`/admin/${slug}/kalender`);
+	await page.getByLabel("Tanggal kalender").fill(date);
+	await page.getByRole("button", { name: "Tambah booking" }).first().click();
+	const customer = `Pilot ${id.slice(0, 8)}`;
+	await page.getByLabel("Nama pelanggan").fill(customer);
+	await page.getByLabel("Kontak").fill("tes");
+	await page.locator('input[name="paid"]').fill("20000");
+	await page.getByRole("button", { name: "Simpan booking" }).click();
+	await page.getByText(customer, { exact: true }).first().click();
+	await page.getByText("DP diterima", { exact: true }).waitFor();
+	await page.getByRole("button", { name: "Catat pelunasan" }).click();
+	await page.getByLabel("Catatan bukti pelunasan").fill("Kasir pilot");
+	await page.getByRole("button", { name: "Konfirmasi Lunas" }).click();
+	await page.getByText("Lunas", { exact: true }).first().waitFor();
+	console.log("Staff booking, deposit and settlement OK");
+	await open(`/akun/booking/${booking}`);
+	await page.getByRole("button", { name: "Batalkan booking" }).click();
+	await page.getByLabel("Alasan atau catatan").fill("Uji pembatalan");
+	await page.getByRole("button", { name: "Konfirmasi pembatalan" }).click();
+	await page.getByText("Dibatalkan", { exact: true }).first().waitFor();
+	await page.getByRole("button", { name: "Keluar" }).click();
+	await page.waitForURL("**/masuk");
+	assert.deepEqual(errors, []);
+	console.log("Cancellation and logout OK");
+} finally {
+	await browser?.close();
+	auth.close();
+	await sql.end();
+}
