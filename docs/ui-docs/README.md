@@ -17,6 +17,8 @@ on conflict (venue_id, user_id) do nothing;
 
 | Rute | Perilaku |
 | --- | --- |
+| / | Pemilih venue, tanggal lokal dan durasi. Kartu lapangan menampilkan slot satu jam hari ini dan tarif terendah yang masih tersedia. Foto utama adalah ilustrasi promosi, foto lapangan mengikuti data venue |
+| /venue | Cari berdasarkan nama atau alamat venue yang dipublikasikan |
 | /venue/rally-padel-kemang dan /jadwal di bawahnya | Profil, lapangan, harga PostgreSQL, tanggal, durasi, filter dan slot. Jadwal diperbarui setiap 30 detik |
 | /masuk dan /verifikasi | OTP email Supabase. Pilihan jadwal kembali melalui next setelah verifikasi |
 | /checkout/sewa | Verifikasi akun, cek harga dan metode, konfirmasi transaksi |
@@ -61,3 +63,19 @@ npm run start -- --hostname 127.0.0.1 --port 3011
 Di terminal kedua, set TEST_DATABASE_URL ke alamat uji yang sama. Jalankan `npm run test:ui`. Playwright memakai Edge secara default, atau pilih Chrome dengan BROWSER_CHANNEL=chrome. Tes membuka seluruh halaman dan mencoba checkout, login simulasi, kalender, detail, pembatalan dan logout. Database uji akan berisi data fixture. Setelah pengujian, hentikan server uji dan jalankan build baru dengan environment asli sebelum deployment. Public key dan URL ditanam pada waktu build.
 
 Login nyata membutuhkan pengujian terpisah dengan email yang menerima OTP. Simulator hanya menguji komunikasi aplikasi dengan format respons Auth dan tidak membuktikan pengiriman email oleh Supabase.
+
+## Pemeriksaan responsif dan jaringan
+
+Jalankan `npm run test:ui` dengan server pengujian terisolasi seperti di atas. Setiap rute diperiksa pada lebar 1280, 390 dan 320 piksel. Tes juga memeriksa penerusan tanggal dan durasi dari beranda ke jadwal. Periksa menu seluler dengan keyboard dan gulir tabel atau kalender di dalam panel masing-masing.
+
+Dua skrip berikut hanya membaca data publik. Pastikan ada venue aktif dengan lapangan. Gunakan port 3011 untuk build lokal, atau hapus TEST_PORT untuk server dev pada port 3000.
+
+```powershell
+$env:TEST_PORT='3011'
+node scripts/network-smoke.mjs
+node scripts/performance.mjs
+```
+
+Tes jaringan memutus koneksi lalu memulihkannya, kemudian menahan request dan mencoba ulang secara manual. Tes performa membuka beranda di dua konteks browser baru tanpa pembatasan jaringan atau CPU. LCP mengukur waktu render elemen terbesar. CLS di sini menjumlahkan pergeseran selama pemuatan awal. Angka ini hanya sampel lab. Skrip mendeteksi permintaan direktori ganda, aset gagal dan halaman yang lebih lebar dari viewport.
+
+Pada mode pilot, staf dapat meninjau draf pesan di detail member aktif. Periksa persetujuan dan nomor secara manual. Membuka draf tidak mengirim WhatsApp atau mengurangi kuota. Ringkasan laporan memakai total durasi reservasi berdasarkan periode pilihan. Perbandingan antarlapangan menggunakan durasi tertinggi sebagai acuan.

@@ -17,3 +17,16 @@ Lihat [kontrak API](api-docs/README.md) dan [alur UI](ui-docs/README.md). Tagiha
 - PostgreSQL lokal lulus empat kelompok uji, termasuk dua permintaan serentak, harga berubah, kepemilikan, kedaluwarsa hold, rollback, DP, pelunasan dan lepas blokir, serta dua booking bersamaan yang mencoba memakai saldo paket yang sama.
 - Playwright berhasil memuat 38 rute dengan PostgreSQL lokal dan simulator Auth. Alur yang lulus mencakup checkout, aktivasi dan pemakaian paket, pendaftaran venue beserta tagihan, booking manual staf sampai lunas, pembatalan dan logout.
 - Postman lulus 11 dari 11 pemeriksaan ke Next.js dev dengan Supabase asli. Endpoint pengaturan Supabase mengonfirmasi provider email aktif. Pengiriman OTP nyata dan hak akses akun nyata masih memerlukan verifikasi terpisah.
+
+## Audit UI dan performa beranda
+
+Pada build produksi lokal dengan data publik Supabase, tiga pengukuran per lebar layar melalui Edge tanpa simulasi jaringan lambat menghasilkan angka berikut.
+
+| Lebar | LCP median | Rentang LCP | Pergeseran awal |
+| --- | ---: | ---: | ---: |
+| 390 px | 624 ms | 452–1808 ms | 0 |
+| 1440 px | 284 ms | 248–316 ms | 0 |
+
+Keenam kunjungan masing-masing memuat direktori satu kali. Tidak ada respons HTTP gagal yang terdeteksi. LCP mengukur elemen terbesar di layar, sedangkan direktori dan jadwal dimuat terpisah. Durasi permintaan direktori berkisar 277–919 ms dan jadwal 358–448 ms. Hasil ini belum mewakili perangkat fisik, trafik bersamaan atau jaringan produksi.
+
+Pengujian terisolasi memeriksa 38 rute pada tiga lebar layar tanpa overflow horizontal pada dokumen. Simulasi kehilangan koneksi dan request yang tertahan lulus. Lihat [cara mengulang pemeriksaan](ui-docs/README.md#pemeriksaan-responsif-dan-jaringan).

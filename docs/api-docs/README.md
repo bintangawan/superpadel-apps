@@ -81,3 +81,9 @@ Untuk membayar sewa dengan saldo, kirim method **credit** dan membershipId dari 
 ## Uji kontrak dan integrasi
 
 Dengan server lokal port 3000 dan venue contoh tersedia, jalankan `postman collection run docs/api-docs/superpadel.postman_collection.json` tanpa cookie. Sebelas pemeriksaan mencakup health, direktori, jadwal, produk, input salah dan akses anonim. Untuk pengujian transaksi gunakan database uji lokal kosong dengan fixture auth.users dan migrasi sesuai [petunjuk UI](../ui-docs/README.md). Jalankan `npm test` dengan TEST_DATABASE_URL. Tanpa variabel tersebut tes PostgreSQL dilewati. Skrip membuat data acak dalam database uji.
+
+## Batas waktu dan pemulihan
+
+Klien membatasi setiap fetch tRPC dan Supabase Auth hingga 15 detik. PostgreSQL memakai maksimal tiga koneksi per proses, antrean lima detik, koneksi delapan detik, dan kueri sepuluh detik. Permintaan yang terdiri dari beberapa kueri tetap bisa melampaui batas klien. Pembatalan fetch tidak menjamin transaksi dibatalkan. Periksa riwayat sebelum mengulang transaksi yang hasilnya belum jelas. Mutasi tidak diulang otomatis.
+
+Direktori memakai cache klien 60 detik. Ringkasan slot beranda diperbarui tiap menit saat aktif. Jadwal diperbarui tiap 30 detik dan divalidasi ulang saat checkout. Pemantauan invoice berhenti ketika status keluar dari pending.
