@@ -40,7 +40,11 @@ export function Overview() {
 	);
 	const revenue = today.reduce((sum, booking) => sum + booking.paid, 0);
 	const owed = active.reduce(
-		(sum, booking) => sum + Math.max(0, booking.total - booking.paid),
+		(sum, booking) =>
+			sum +
+			(booking.payment === "credit"
+				? 0
+				: Math.max(0, booking.total - booking.paid)),
 		0,
 	);
 	return (
@@ -99,7 +103,7 @@ export function Overview() {
 				<Metric
 					label="Sisa pelunasan"
 					value={rupiah(owed)}
-					detail={`${active.filter((booking) => booking.paid < booking.total).length} reservasi belum lunas`}
+					detail={`${active.filter((booking) => booking.payment !== "credit" && booking.paid < booking.total).length} reservasi belum lunas`}
 				/>
 				<Metric
 					label="Lapangan aktif"
@@ -196,7 +200,10 @@ export function Overview() {
 					/>
 					<div className="mt-3 divide-y divide-border">
 						{active
-							.filter((booking) => booking.paid < booking.total)
+							.filter(
+								(booking) =>
+									booking.payment !== "credit" && booking.paid < booking.total,
+							)
 							.map((booking) => (
 								<Link
 									key={booking.code}

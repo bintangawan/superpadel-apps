@@ -173,6 +173,19 @@ try {
 	await page.getByText(/180 menit tersisa/).waitFor();
 	const membership = new URL(page.url()).pathname.split("/").pop();
 	console.log("Catalog, purchase and membership activation OK");
+	await open(`/venue/${slug}/jadwal`);
+	await page.locator('input[type="date"]').fill(date);
+	await page.waitForLoadState("networkidle");
+	await page.getByRole("button", { name: /Rp/ }).first().click();
+	await page.getByRole("link", { name: "Lanjut booking" }).click();
+	await page.getByRole("radio", { name: new RegExp(product) }).check();
+	await page.getByRole("button", { name: "Konfirmasi booking" }).click();
+	await page.waitForURL("**/checkout/sewa/status?**");
+	await page.getByText("Kredit paket", { exact: true }).first().waitFor();
+	await open(`/akun/paket/${membership}`);
+	await page.getByText(/120 menit tersisa/).waitFor();
+	console.log("Package redemption persisted after navigation");
+
 	const routes = readdirSync("src/app", { recursive: true })
 		.map(String)
 		.map((p) => p.replaceAll("\\", "/"))

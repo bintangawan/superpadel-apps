@@ -114,6 +114,43 @@ test("onboarding, billing, permissions, catalog and credit ledger", {
 	});
 	assert.equal((await player.community.mine())[0].minutes, 90);
 	assert.equal((await owner.community.ledger({ id: m.id })).length, 0);
+	const date = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+	const other = await owner.catalog.court({
+		slug,
+		name: "Outdoor",
+		type: "Outdoor",
+		baseRate: 100,
+		active: true,
+		image: "",
+		weekdays: [0, 1, 2, 3, 4, 5, 6],
+		from: 8,
+		to: 22,
+	});
+	const results = await Promise.allSettled(
+		[courtId, other].map((id) =>
+			player.booking.createCheckout({
+				slug,
+				date,
+				courtId: id,
+				start: 10,
+				duration: 1,
+				expectedAmount: 100,
+				key: crypto.randomUUID(),
+				method: "credit",
+				membershipId: m.id,
+			}),
+		),
+	);
+	assert.equal(
+		results.filter((r) => r.status === "fulfilled").length,
+		1,
+		JSON.stringify(results),
+	);
+	assert.equal((await player.community.mine())[0].minutes, 30);
+	const [booked] = await player.booking.getMine();
+	assert.equal(booked.payment, "credit");
+	await player.booking.cancel({ id: booked.id, reason: "Kembalikan saldo" });
+	assert.equal((await player.community.mine())[0].minutes, 90);
 	const token = await owner.community.invite({
 		slug,
 		email: (await player.community.me()).email ?? "missing",

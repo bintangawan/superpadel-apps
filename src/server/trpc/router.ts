@@ -1,3 +1,5 @@
+import { eligible } from "../booking/credit";
+import { selection } from "../booking/availability";
 import { venueProcedure } from "./access";
 import { commerce } from "./commerce";
 import { community } from "./community";
@@ -45,6 +47,9 @@ export const appRouter = createTRPCRouter({
 			.query(({ ctx, input }) => availability(ctx.db(), input)),
 	}),
 	booking: createTRPCRouter({
+		eligible: protectedProcedure
+			.input(selection)
+			.query(({ ctx, input }) => eligible(ctx.db(), ctx.user.id, input)),
 		createCheckout: protectedProcedure
 			.input(checkout)
 			.mutation(({ ctx, input }) => reserve(ctx.db(), ctx.user.id, input)),

@@ -1,3 +1,4 @@
+import { redeem, restore } from "./credit";
 import { and, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -12,6 +13,7 @@ import {
 	outbox,
 } from "../db/schema";
 import {
+	holdMinutes,
 	type DB,
 	type Tx,
 	availability,
@@ -160,7 +162,8 @@ export async function reserve(
 			input.expectedAmount,
 		);
 		const hold = input.method === "transfer";
-		if (!isManual && !(hold ? venue.transfer : venue.pay))
+		const credit = input.method === "credit";
+		if (!isManual && !credit && !(hold ? venue.transfer : venue.pay))
 			fail("BAD_REQUEST", "Metode pembayaran tidak tersedia.");
 		if (!isManual)
 			await tx
@@ -191,8 +194,12 @@ export async function reserve(
 			...period,
 			bookingId: booking.id,
 			kind: hold ? "hold" : "booking",
-			expiresAt: hold ? sql`clock_timestamp()+interval '15 minutes'` : null,
+			expiresAt: hold
+				? sql`clock_timestamp()+make_interval(mins=>${holdMinutes})`
+				: null,
 		});
+		if (credit)
+			await redeem(tx, userId, venue.id, booking.id, input, input.membershipId);
 		const paid = isManual ? (input.paid ?? 0) : 0;
 		if (paid > total) fail("BAD_REQUEST", "Nominal melebihi total.");
 		const [order] = await tx
@@ -203,13 +210,15 @@ export async function reserve(
 				playerId,
 				amount: total,
 				kind: "rental",
-				status: hold
-					? "pending"
-					: paid === total
-						? "paid"
-						: paid
-							? "partial"
-							: "unpaid",
+				status: credit
+					? "credit"
+					: hold
+						? "pending"
+						: paid === total
+							? "paid"
+							: paid
+								? "partial"
+								: "unpaid",
 				key,
 			})
 			.returning();
@@ -301,7 +310,7 @@ export function change(
 			isNull(allocations.releasedAt),
 		);
 		if (input.action === "paid") {
-			if (!venueId || order.status === "paid")
+			if (!venueId || !["unpaid", "partial", "pending"].includes(order.status))
 				fail("CONFLICT", "Pembayaran tidak dapat dicatat.");
 			await tx.insert(payments).values({
 				venueId,
@@ -329,6 +338,14 @@ export function change(
 				`Pelunasan: ${input.reason}`,
 			);
 		} else if (input.action === "move" || input.action === "cancel") {
+			if (order.status === "credit") {
+				if (input.action === "move")
+					fail(
+						"CONFLICT",
+						"Batalkan dan gunakan kembali kredit untuk slot baru.",
+					);
+				await restore(tx, b.venueId, b.id);
+			}
 			if (order.status === "paid" || order.status === "partial")
 				fail("CONFLICT", "Pembayaran perlu rekonsiliasi sebelum perubahan.");
 			await tx

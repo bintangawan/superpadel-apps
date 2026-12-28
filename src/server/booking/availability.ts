@@ -5,6 +5,7 @@ import type { getDatabase } from "../db";
 
 export type DB = ReturnType<typeof getDatabase>;
 export type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
+export const holdMinutes = 15;
 export const slug = z.string().regex(/^[a-z0-9-]{1,90}$/);
 export const day = z.iso
 	.date()
@@ -21,7 +22,8 @@ export const selection = search.extend({
 export const checkout = selection.extend({
 	expectedAmount: z.number().int().nonnegative(),
 	key: z.uuid(),
-	method: z.enum(["venue", "transfer"]),
+	method: z.enum(["venue", "transfer", "credit"]),
+	membershipId: z.uuid().optional(),
 });
 export function fail(
 	code: "CONFLICT" | "FORBIDDEN" | "NOT_FOUND" | "BAD_REQUEST",
@@ -104,6 +106,7 @@ export async function availability(
  from app.courts c where c.active and c.venue_id=${v.id} order by c.name`);
 	return {
 		...v,
+		holdMinutes,
 		slug: input.slug,
 		courts: rows.map(({ rules, slots, ...court }) => {
 			const rates = rules.map((r) => ({ ...r, rule: rule.parse(r.rule) }));

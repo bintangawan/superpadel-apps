@@ -75,11 +75,9 @@ export function Subscription({
 								name="timezone"
 								defaultValue={Intl.DateTimeFormat().resolvedOptions().timeZone}
 							>
-								{Intl.supportedValuesOf("timeZone")
-									.filter((z) => z.startsWith("Asia/"))
-									.map((z) => (
-										<option key={z}>{z}</option>
-									))}
+								{Intl.supportedValuesOf("timeZone").map((z) => (
+									<option key={z}>{z}</option>
+								))}
 							</select>
 						</Field>
 					</>

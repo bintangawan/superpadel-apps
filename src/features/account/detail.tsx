@@ -28,6 +28,7 @@ const labels: Record<string, string> = {
 	no_show: "No-show",
 	paid: "Lunas",
 	partial: "DP diterima",
+	credit: "Kredit paket",
 	unpaid: "Belum lunas",
 };
 export function label(value: string) {
@@ -107,11 +108,17 @@ function Receipt({ b, staff }: { b: Row; staff: boolean }) {
 		{ label: "Jadwal", value: session },
 		{ label: "Pembayaran", value: label(b.payment) },
 		{ label: "Total", value: rupiah(b.amount) },
-		{ label: "Dibayar", value: rupiah(b.paid) },
+		{
+			label: "Dibayar",
+			value:
+				b.payment === "credit" ? `${b.duration * 60} menit` : rupiah(b.paid),
+		},
 		{
 			label: "Sisa tagihan",
 			value: rupiah(
-				b.payment === "paid" || ["expired", "cancelled"].includes(b.status)
+				b.payment === "credit" ||
+					b.payment === "paid" ||
+					["expired", "cancelled"].includes(b.status)
 					? 0
 					: b.amount - b.paid,
 			),
@@ -193,13 +200,13 @@ function Receipt({ b, staff }: { b: Row; staff: boolean }) {
 					)}
 					{active && b.payment !== "paid" && b.payment !== "partial" && (
 						<>
-							{b.status === "confirmed" && (
+							{b.status === "confirmed" && b.payment !== "credit" && (
 								<Button onClick={() => setAction("move")}>Pindah jadwal</Button>
 							)}
 							<Button variant="neutral" onClick={() => setAction("cancel")}>
 								Batalkan booking
 							</Button>
-							{staff && (
+							{staff && b.payment !== "credit" && (
 								<Button onClick={() => setAction("paid")}>
 									Catat pelunasan
 								</Button>

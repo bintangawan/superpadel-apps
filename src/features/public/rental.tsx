@@ -33,12 +33,17 @@ export function Rental({
 		retry: 1,
 	});
 	const submit = useMutation(trpc.booking.createCheckout.mutationOptions());
-	const [method, setMethod] = useState<"venue" | "transfer">();
+	const [method, setMethod] = useState<string>();
+	const packages = useQuery(trpc.booking.eligible.queryOptions(choice));
+	const options = packages.data ?? [];
 	const key = useRef("");
 	const venue = query.data,
 		court = venue?.courts.find((c) => c.id === courtId),
 		slot = court?.slots.find((s) => s.start === start);
-	const payment = method ?? (venue?.pay ? "venue" : "transfer");
+	const payment =
+		method ??
+		(venue?.pay ? "venue" : venue?.transfer ? "transfer" : options[0]?.id);
+	const selected = options.find((p) => p.id === payment);
 	const back = (
 		<ActionLink variant="neutral" href={`/venue/${slug}/jadwal`}>
 			Pilih jadwal lain
@@ -81,10 +86,26 @@ export function Rental({
 									checked={payment === "transfer"}
 									onChange={() => setMethod("transfer")}
 								/>
-								Transfer · slot ditahan 15 menit sampai diverifikasi staf
+								Transfer · slot ditahan {venue.holdMinutes} menit sampai
+								diverifikasi staf
 							</label>
 						)}
-						{!venue.pay && !venue.transfer && (
+						{options.map((p) => (
+							<label
+								key={p.id}
+								className="flex gap-3 rounded-xl border border-border p-4"
+							>
+								<input
+									type="radio"
+									name="payment"
+									checked={payment === p.id}
+									onChange={() => setMethod(p.id)}
+								/>
+								{p.product} · {p.minutes} menit, sisa{" "}
+								{p.minutes - duration * 60} menit
+							</label>
+						))}
+						{!options.length && !venue.pay && !venue.transfer && (
 							<Notice>Venue belum mengaktifkan pembayaran.</Notice>
 						)}
 						<Notice>
@@ -107,10 +128,14 @@ export function Rental({
 									label: `${timeLabel(start + i)} – ${timeLabel(start + i + 1)}`,
 									value: rupiah(amount),
 								})),
-								{ label: "Biaya tambahan", value: rupiah(0) },
+
 								{
-									label: "Total sewa",
-									value: <strong>{rupiah(slot.total)}</strong>,
+									label: selected ? "Kredit terpakai" : "Total sewa",
+									value: (
+										<strong>
+											{selected ? `${duration * 60} menit` : rupiah(slot.total)}
+										</strong>
+									),
 								},
 							]}
 						/>
@@ -120,7 +145,11 @@ export function Rental({
 						<Button
 							disabled={
 								submit.isPending ||
-								!(payment === "venue" ? venue.pay : venue.transfer)
+								!(payment === "venue"
+									? venue.pay
+									: payment === "transfer"
+										? venue.transfer
+										: selected)
 							}
 							onClick={() => {
 								key.current ||= crypto.randomUUID();
@@ -129,7 +158,11 @@ export function Rental({
 										...choice,
 										key: key.current,
 										expectedAmount: slot.total,
-										method: payment,
+										method:
+											payment === "venue" || payment === "transfer"
+												? payment
+												: "credit",
+										membershipId: selected?.id,
 									},
 									{
 										onSuccess: ({ id }) => {
