@@ -141,14 +141,15 @@ export default function HomePage() {
 				<div className="surface-grid flex flex-wrap items-center justify-between gap-5 rounded-xl bg-[#123d33] px-6 py-8 text-white sm:px-10">
 					<div>
 						<h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-							Siap buka booking online?
+							Siap main padel?
 						</h2>
 						<p className="mt-2 text-sm text-[#d4e7df]">
-							Siapkan profil venue, lapangan, dan tarif untuk mulai.
+							Daftar sebagai pemain untuk memesan lapangan dan mengelola jadwal
+							main.
 						</p>
 					</div>
-					<ActionLink href="/daftar-venue" variant="lime">
-						Daftarkan venue <ArrowUpRight size={17} aria-hidden="true" />
+					<ActionLink href="/daftar" variant="lime">
+						Daftar pemain <ArrowUpRight size={17} aria-hidden="true" />
 					</ActionLink>
 				</div>
 			</section>

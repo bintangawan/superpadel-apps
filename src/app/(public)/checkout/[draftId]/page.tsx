@@ -1,8 +1,8 @@
-import { requirePlayer } from "@/server/access";
+import { requireVenue, requirePlayer } from "@/server/access";
 import { Rental } from "@/features/public/rental";
 import { selection } from "@/server/booking/availability";
 import { ActionLink } from "@/ui/primitives";
-import { notFound } from "next/navigation";
+import { redirect, notFound } from "next/navigation";
 import { PackageCheckout, Subscription } from "@/features/public/checkout";
 import {
 	queryValue,
@@ -39,20 +39,25 @@ export default async function Page({
 		return <Rental choice={choice.data} />;
 	}
 	if (!["paket", "langganan"].includes(draftId)) notFound();
+	const venue = queryValue(search, "venue") ?? "";
+	if (draftId === "langganan") {
+		if (!venue) notFound();
+		if ((await requireVenue(venue)).role !== "owner") redirect("/akses");
+	}
 	const qs = new URLSearchParams();
 	for (const [k, v] of Object.entries(search))
 		if (typeof v === "string") qs.set(k, v);
-	await requirePlayer(`/checkout/${draftId}?${qs}`);
+	if (draftId === "paket") await requirePlayer(`/checkout/${draftId}?${qs}`);
 	return (
 		<main className="mx-auto max-w-xl px-4 py-8">
 			{draftId === "paket" ? (
 				<PackageCheckout
 					productId={queryValue(search, "produk") ?? ""}
-					slug={queryValue(search, "venue") ?? ""}
+					slug={venue}
 				/>
 			) : (
 				<Subscription
-					slug={queryValue(search, "venue")}
+					slug={venue}
 					initialPlan={queryValue(search, "paket")}
 					initialCycle={queryValue(search, "siklus")}
 				/>

@@ -1,14 +1,12 @@
 import { and, eq, desc, sql } from "drizzle-orm";
 import { z } from "zod";
-import { fail, slug, type Tx } from "../booking/availability";
+import { fail, type Tx } from "../booking/availability";
 import {
 	audit,
 	orders,
 	plans,
 	venues,
-	venueMembers,
 	invoices,
-	profiles,
 	products,
 	payments,
 	memberships,
@@ -16,7 +14,7 @@ import {
 	entitlements,
 } from "../db/schema";
 import { createTRPCRouter, protectedProcedure } from "./init";
-import { money, name, note, owner, platform, zone } from "./access";
+import { money, name, owner, platform } from "./access";
 
 const subscription = z.object({
 	plan: name,
@@ -163,35 +161,6 @@ async function confirm(tx: Tx, id: string, actorId: string, venueId?: string) {
 }
 const byId = z.object({ id: z.uuid() });
 export const commerce = createTRPCRouter({
-	register: protectedProcedure
-		.input(subscription.extend({ slug, name, address: note, timezone: zone }))
-		.mutation(({ ctx, input }) =>
-			ctx.db().transaction(async (tx) => {
-				await tx
-					.insert(profiles)
-					.values({
-						id: ctx.user.id,
-						displayName: ctx.user.email?.split("@")[0] || "Pemilik",
-					})
-					.onConflictDoNothing();
-				const [v] = await tx
-					.insert(venues)
-					.values({
-						name: input.name,
-						slug: input.slug,
-						address: input.address,
-						timezone: input.timezone,
-						status: "draft",
-					})
-					.onConflictDoNothing()
-					.returning();
-				if (!v) fail("CONFLICT", "Alamat venue sudah dipakai.");
-				await tx
-					.insert(venueMembers)
-					.values({ venueId: v.id, userId: ctx.user.id, role: "owner" });
-				return invoice(tx, v.id, ctx.user.id, input);
-			}),
-		),
 	subscribe: owner
 		.input(subscription)
 		.mutation(({ ctx, input }) =>

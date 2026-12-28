@@ -25,7 +25,6 @@ export function MenuButton() {
 						["/venue", "Cari venue"],
 						["/#cara-kerja", "Cara kerja"],
 						["/#harga", "Harga"],
-						["/daftar-venue", "Daftar venue"],
 					].map(([path, label]) => (
 						<Link
 							key={path}

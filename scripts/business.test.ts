@@ -6,7 +6,7 @@ import { appRouter } from "../src/server/trpc/router";
 import { createTRPCContext } from "../src/server/trpc/init";
 import * as schema from "../src/server/db/schema";
 
-test("onboarding, billing, permissions, catalog and credit ledger", {
+test("manual ownership, billing, permissions, catalog and credit ledger", {
 	skip: !process.env.TEST_DATABASE_URL,
 }, async (t) => {
 	const url = new URL(process.env.TEST_DATABASE_URL ?? "");
@@ -14,8 +14,7 @@ test("onboarding, billing, permissions, catalog and credit ledger", {
 	const sql = postgres(url.href, { prepare: false });
 	t.after(() => sql.end());
 	const db = drizzle(sql, { schema });
-	async function user(platformAdmin = false) {
-		const id = crypto.randomUUID();
+	async function user(platformAdmin = false, id = crypto.randomUUID()) {
 		await sql`insert into auth.users(id) values(${id})`;
 		await db
 			.insert(schema.profiles)
@@ -29,16 +28,32 @@ test("onboarding, billing, permissions, catalog and credit ledger", {
 			),
 		);
 	}
+	const ownerId = crypto.randomUUID();
 	const admin = await user(true),
-		owner = await user(),
+		owner = await user(false, ownerId),
 		player = await user(),
 		slug = `test-${crypto.randomUUID()}`;
 	const [plan] = (await player.catalog.directory()).plans;
-	const id = await owner.commerce.register({
-		name: "Test",
+	const [venue] = await db
+		.insert(schema.venues)
+		.values({ slug, name: "Test", status: "draft" })
+		.returning();
+	await db
+		.insert(schema.venueMembers)
+		.values({ venueId: venue.id, userId: ownerId, role: "owner" });
+	assert.equal("commerce.register" in appRouter._def.procedures, false);
+	await assert.rejects(
+		player.commerce.subscribe({
+			slug,
+			plan: plan.name,
+			yearly: false,
+			expectedAmount: plan.monthly,
+			key: crypto.randomUUID(),
+		}),
+		{ code: "FORBIDDEN" },
+	);
+	const id = await owner.commerce.subscribe({
 		slug,
-		address: "Test",
-		timezone: "Asia/Jakarta",
 		plan: plan.name,
 		yearly: false,
 		expectedAmount: plan.monthly,

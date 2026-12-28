@@ -19,16 +19,14 @@ import {
 function safeNext(next?: string) {
 	const path = next?.split("?")[0];
 	return path &&
-		/^\/(checkout|akun|admin|platform|daftar-venue)(\/|$)/.test(path) &&
+		/^\/(checkout|akun|admin|platform)(\/|$)/.test(path) &&
 		!next?.includes("\\")
 		? next
 		: "/akun/booking";
 }
 
 function authHref(path: string, next?: string) {
-	return (
-		`${path}?next=${encodeURIComponent(safeNext(next) ?? "/akun/booking")}`
-	);
+	return `${path}?next=${encodeURIComponent(safeNext(next) ?? "/akun/booking")}`;
 }
 function requestVerification(email: string, signup: boolean, next?: string) {
 	sessionStorage.setItem("otp-email", email);

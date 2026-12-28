@@ -131,9 +131,11 @@ export function ProfilePage({ token }: { token?: string }) {
 					{p?.platformAdmin && (
 						<ActionLink href="/platform">Admin platform</ActionLink>
 					)}
-					<ActionLink variant="neutral" href="/daftar-venue">
-						Daftarkan venue
-					</ActionLink>
+					{!access.length && !p?.platformAdmin && !token && (
+						<p className="text-sm text-muted">
+							Akun pemain. Akses pengelola venue diberikan secara manual.
+						</p>
+					)}
 				</Card>
 			</Grid>
 		</>

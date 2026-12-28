@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTRPC } from "@/app/providers";
 import { rupiah } from "@/lib/display";
-import { Form, Input, val, Card, Loading, useDirectory } from "@/ui/live";
+import { Form, Card, Loading, useDirectory } from "@/ui/live";
 import {
 	ActionLink,
 	Field,
@@ -18,15 +18,14 @@ export function Subscription({
 	initialPlan,
 	initialCycle,
 }: {
-	slug?: string;
+	slug: string;
 	initialPlan?: string;
 	initialCycle?: string;
 }) {
 	const t = useTRPC(),
 		q = useDirectory(),
 		router = useRouter();
-	const register = useMutation(t.commerce.register.mutationOptions()),
-		subscribe = useMutation(t.commerce.subscribe.mutationOptions());
+	const subscribe = useMutation(t.commerce.subscribe.mutationOptions());
 	const [name, setName] = useState(initialPlan),
 		[yearly, setYearly] = useState(initialCycle === "tahunan");
 	const key = useRef("");
@@ -35,10 +34,10 @@ export function Subscription({
 	if (!plan) return <Notice>Belum ada paket langganan.</Notice>;
 	const expectedAmount = yearly ? plan.yearly : plan.monthly;
 	return (
-		<Card title={slug ? "Buat invoice langganan" : "Daftarkan venue"}>
+		<Card title="Buat invoice langganan">
 			<Form
 				submit="Buat invoice"
-				save={async (f) => {
+				save={async () => {
 					key.current ||= crypto.randomUUID();
 					const common = {
 						plan: plan.name,
@@ -46,42 +45,10 @@ export function Subscription({
 						expectedAmount,
 						key: key.current,
 					};
-					const id = slug
-						? await subscribe.mutateAsync({ ...common, slug })
-						: await register.mutateAsync({
-								...common,
-								slug: val(f, "slug"),
-								name: val(f, "name"),
-								address: val(f, "address"),
-								timezone: val(f, "timezone"),
-							});
+					const id = await subscribe.mutateAsync({ ...common, slug });
 					router.push(`/checkout/langganan/status?order=${id}`);
 				}}
 			>
-				{!slug && (
-					<>
-						<Input label="Nama venue" name="name" required />
-						<Input
-							label="Alamat halaman venue"
-							name="slug"
-							placeholder="nama-venue"
-							pattern="[a-z0-9\-]+"
-							required
-						/>
-						<Input label="Alamat" name="address" required />
-						<Field label="Zona waktu">
-							<select
-								className={inputClass}
-								name="timezone"
-								defaultValue={Intl.DateTimeFormat().resolvedOptions().timeZone}
-							>
-								{Intl.supportedValuesOf("timeZone").map((z) => (
-									<option key={z}>{z}</option>
-								))}
-							</select>
-						</Field>
-					</>
-				)}
 				<Field label="Paket">
 					<select
 						className={inputClass}
@@ -109,16 +76,6 @@ export function Subscription({
 				</Notice>
 			</Form>
 		</Card>
-	);
-}
-export function VenueSignup(props: {
-	initialPlan?: string;
-	initialCycle?: string;
-}) {
-	return (
-		<main className="mx-auto max-w-xl px-4 py-10">
-			<Subscription {...props} />
-		</main>
 	);
 }
 export function PackageCheckout({

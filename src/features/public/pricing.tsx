@@ -1,11 +1,10 @@
 "use client";
 import { useDirectory, Loading } from "@/ui/live";
 
-import { ArrowUpRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { rupiah } from "@/lib/display";
 import { Tabs } from "@/ui/interactive";
-import { ActionLink } from "@/ui/primitives";
 
 export function Pricing() {
 	const [period, setPeriod] = useState("Bulanan");
@@ -23,10 +22,11 @@ export function Pricing() {
 						Langganan venue
 					</p>
 					<h2 className="headline-balance text-4xl font-bold leading-[1.08] tracking-[-0.055em] sm:text-5xl">
-						Pilih paket untuk venue kamu.
+						Paket langganan venue
 					</h2>
 					<p className="mt-4 max-w-sm leading-relaxed text-muted">
-						Satu langganan mencakup semua lapangan di satu venue.
+						Pendaftaran venue dikelola oleh tim SuperPadel. Pemilik yang sudah
+						terdaftar dapat memilih paket di menu Langganan.
 					</p>
 					<div className="mt-6">
 						<Tabs
@@ -89,13 +89,6 @@ export function Pricing() {
 										</li>
 									))}
 								</ul>
-								<ActionLink
-									href={`/daftar-venue?paket=${plan.name}&siklus=${yearly ? "tahunan" : "bulanan"}`}
-									variant={pro ? "lime" : "neutral"}
-								>
-									Pilih {plan.name}{" "}
-									<ArrowUpRight size={16} aria-hidden="true" />
-								</ActionLink>
 							</article>
 						);
 					})}
