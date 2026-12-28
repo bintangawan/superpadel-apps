@@ -9,10 +9,5 @@ export default async function Page({
 	searchParams: Promise<CheckoutSearch>;
 }) {
 	const search = await searchParams;
-	return (
-		<AuditPage
-			venue={queryValue(search, "venue")}
-			denied={queryValue(search, "state") === "akses"}
-		/>
-	);
+	return <AuditPage venue={queryValue(search, "venue")} />;
 }

@@ -1,3 +1,4 @@
+import { venueProcedure } from "./access";
 import { commerce } from "./commerce";
 import { community } from "./community";
 import { management } from "./management";
@@ -65,6 +66,9 @@ export const appRouter = createTRPCRouter({
 			),
 	}),
 	venueCalendar: createTRPCRouter({
+		schedule: venueProcedure
+			.input(search)
+			.query(({ ctx, input }) => availability(ctx.db(), input, ctx.venue.id)),
 		blocks: protectedProcedure
 			.input(z.object({ slug, date: day }))
 			.query(({ ctx, input }) =>

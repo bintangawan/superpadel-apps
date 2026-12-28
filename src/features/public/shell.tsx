@@ -1,7 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { venueHref } from "@/features/demo/data";
+
 import { Brand } from "@/ui/brand";
 import { ActionLink } from "@/ui/primitives";
 
@@ -21,8 +21,8 @@ export function PublicShell({ children }: { children: ReactNode }) {
 						<Link href="/#harga" className="hover:text-primary">
 							Harga
 						</Link>
-						<Link href={venueHref} className="hover:text-primary">
-							Contoh venue
+						<Link href="/venue" className="hover:text-primary">
+							Cari venue
 						</Link>
 					</nav>
 					<div className="flex items-center gap-2.5 sm:gap-4">
@@ -51,8 +51,8 @@ export function PublicShell({ children }: { children: ReactNode }) {
 						aria-label="Tautan footer"
 						className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-muted"
 					>
-						<Link href={venueHref} className="hover:text-primary">
-							Contoh venue
+						<Link href="/venue" className="hover:text-primary">
+							Cari venue
 						</Link>
 						<Link href="/#harga" className="hover:text-primary">
 							Harga

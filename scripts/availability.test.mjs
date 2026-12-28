@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { slotStatus } from "../src/features/demo/availability.ts";
+import { slotStatus } from "../src/lib/availability.ts";
 
 test("hold berakhir tepat pada batas waktu dan slot berurutan tidak bentrok", () => {
 	const booking = {

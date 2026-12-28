@@ -26,6 +26,9 @@ export const catalog = createTRPCRouter({
 				name: venues.name,
 				address: venues.address,
 				cover: venues.cover,
+				poster: sql<
+					string | null
+				>`(select image from app.courts where venue_id=${venues.id} and active and image is not null order by (image is distinct from ${venues.cover}) desc,name limit 1)`,
 				timezone: venues.timezone,
 			})
 			.from(venues)
@@ -122,14 +125,12 @@ export const catalog = createTRPCRouter({
 					.returning({ id: venues.id });
 				if (!saved)
 					fail("FORBIDDEN", "Hubungi admin platform untuk mengaktifkan venue.");
-				await tx
-					.insert(audit)
-					.values({
-						venueId: saved.id,
-						actorId: ctx.user.id,
-						action: "venue.settings",
-						details: { published },
-					});
+				await tx.insert(audit).values({
+					venueId: saved.id,
+					actorId: ctx.user.id,
+					action: "venue.settings",
+					details: { published },
+				});
 				return saved;
 			}),
 		),
@@ -163,25 +164,21 @@ export const catalog = createTRPCRouter({
 							.returning();
 				if (!court) fail("NOT_FOUND", "Lapangan tidak ditemukan.");
 				await tx.delete(hours).where(eq(hours.courtId, court.id));
-				await tx
-					.insert(hours)
-					.values(
-						[...new Set(weekdays)].map((weekday) => ({
-							courtId: court.id,
-							venueId,
-							weekday,
-							opens: from * 60,
-							closes: to * 60,
-						})),
-					);
-				await tx
-					.insert(audit)
-					.values({
+				await tx.insert(hours).values(
+					[...new Set(weekdays)].map((weekday) => ({
+						courtId: court.id,
 						venueId,
-						actorId: ctx.user.id,
-						action: "court.save",
-						details: { id: court.id },
-					});
+						weekday,
+						opens: from * 60,
+						closes: to * 60,
+					})),
+				);
+				await tx.insert(audit).values({
+					venueId,
+					actorId: ctx.user.id,
+					action: "court.save",
+					details: { id: court.id },
+				});
 				return court.id;
 			}),
 		),
@@ -230,22 +227,18 @@ export const catalog = createTRPCRouter({
 					})
 				)
 					fail("CONFLICT", "Aturan tarif setingkat bertumpuk.");
-				await tx
-					.insert(rates)
-					.values({
-						venueId,
-						courtId,
-						amount,
-						rule: { date, weekday, from, to },
-					});
-				await tx
-					.insert(audit)
-					.values({
-						venueId,
-						actorId: ctx.user.id,
-						action: "rate.add",
-						details: { courtId, amount, date, weekday, from, to },
-					});
+				await tx.insert(rates).values({
+					venueId,
+					courtId,
+					amount,
+					rule: { date, weekday, from, to },
+				});
+				await tx.insert(audit).values({
+					venueId,
+					actorId: ctx.user.id,
+					action: "rate.add",
+					details: { courtId, amount, date, weekday, from, to },
+				});
 			}),
 		),
 	removeRate: owner
@@ -257,14 +250,12 @@ export const catalog = createTRPCRouter({
 					.where(and(eq(rates.venueId, ctx.venue.id), eq(rates.id, input.id)))
 					.returning();
 				if (!r) fail("NOT_FOUND", "Tarif tidak ditemukan.");
-				await tx
-					.insert(audit)
-					.values({
-						venueId: ctx.venue.id,
-						actorId: ctx.user.id,
-						action: "rate.remove",
-						details: r,
-					});
+				await tx.insert(audit).values({
+					venueId: ctx.venue.id,
+					actorId: ctx.user.id,
+					action: "rate.remove",
+					details: r,
+				});
 			}),
 		),
 	product: owner
@@ -296,14 +287,12 @@ export const catalog = createTRPCRouter({
 							.values({ ...values, venueId, rules: { description } })
 							.returning();
 				if (!p) fail("NOT_FOUND", "Produk tidak ditemukan.");
-				await tx
-					.insert(audit)
-					.values({
-						venueId,
-						actorId: ctx.user.id,
-						action: "product.save",
-						details: { id: p.id },
-					});
+				await tx.insert(audit).values({
+					venueId,
+					actorId: ctx.user.id,
+					action: "product.save",
+					details: { id: p.id },
+				});
 				return p.id;
 			}),
 		),

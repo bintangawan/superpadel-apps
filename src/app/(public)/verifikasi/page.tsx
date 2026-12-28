@@ -9,10 +9,5 @@ export default async function Page({
 	searchParams: Promise<CheckoutSearch>;
 }) {
 	const search = await searchParams;
-	return (
-		<Verify
-			next={queryValue(search, "next")}
-			view={queryValue(search, "state")}
-		/>
-	);
+	return <Verify next={queryValue(search, "next")} />;
 }

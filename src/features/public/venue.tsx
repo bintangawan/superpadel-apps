@@ -9,7 +9,7 @@ import {
 	MessageCircle,
 } from "lucide-react";
 import Image from "next/image";
-import { rupiah } from "@/features/demo/data";
+import { rupiah } from "@/lib/display";
 import { ActionLink, Badge, KeyValues, Notice, Surface } from "@/ui/primitives";
 
 export function VenuePage({ slug, today }: { slug: string; today: string }) {
@@ -35,6 +35,11 @@ export function VenuePage({ slug, today }: { slug: string; today: string }) {
 		courts,
 		active,
 		address,
+		description,
+		facilities,
+		phone,
+		cover,
+		rules,
 		timezone,
 		cutoff,
 	} = query.data;
@@ -43,14 +48,17 @@ export function VenuePage({ slug, today }: { slug: string; today: string }) {
 	return (
 		<main className="site-width py-5 sm:py-8">
 			<section className="relative isolate flex min-h-[365px] items-end overflow-hidden rounded-2xl bg-[#123d33] p-5 text-white sm:min-h-[470px] sm:p-10">
-				<Image
-					src="/courts/indoor.webp"
-					alt={venueName}
-					fill
-					priority
-					sizes="95vw"
-					className="object-cover"
-				/>
+				{cover && (
+					<Image
+						unoptimized
+						src={cover}
+						alt={venueName}
+						fill
+						priority
+						sizes="95vw"
+						className="object-cover"
+					/>
+				)}
 				<div className="hero-scrim absolute inset-0" />
 				<div className="relative max-w-3xl">
 					<p className="mb-2.5 flex items-center gap-2 text-sm font-medium text-lime">
@@ -60,14 +68,10 @@ export function VenuePage({ slug, today }: { slug: string; today: string }) {
 						{venueName}
 					</h1>
 					<p className="mt-4 max-w-xl leading-relaxed text-[#e1f2eb]">
-						Lapangan indoor dan outdoor untuk sesi santai, latihan, dan
-						pertandingan bareng teman.
+						{description}
 					</p>
 					<div className="mt-6 flex flex-wrap gap-2">
-						<ActionLink
-							href={`${venueHref}/jadwal${closed ? "?state=tutup" : ""}`}
-							variant="lime"
-						>
+						<ActionLink href={`${venueHref}/jadwal`} variant="lime">
 							Cek jadwal <ArrowRight size={17} aria-hidden="true" />
 						</ActionLink>
 						<ActionLink href={`${venueHref}/paket`} variant="neutral">
@@ -96,17 +100,15 @@ export function VenuePage({ slug, today }: { slug: string; today: string }) {
 						{courts.map((court) => (
 							<Surface key={court.id} className="overflow-hidden">
 								<div className="relative aspect-video bg-[#17382e]">
-									<Image
-										src={
-											court.type === "Outdoor"
-												? "/courts/outdoor.webp"
-												: "/courts/indoor.webp"
-										}
-										alt={`Lapangan ${court.type.toLowerCase()}`}
-										fill
-										sizes="(max-width: 640px) 95vw, 480px"
-										className="object-cover"
-									/>
+									{court.image && (
+										<Image
+											unoptimized
+											src={court.image}
+											alt={court.name}
+											fill
+											className="object-cover"
+										/>
+									)}
 								</div>
 								<div className="p-4">
 									<div className="flex justify-between gap-2">
@@ -127,7 +129,7 @@ export function VenuePage({ slug, today }: { slug: string; today: string }) {
 									<ActionLink
 										variant="neutral"
 										className="mt-4"
-										href={`${venueHref}/jadwal?tipe=${court.type}${closed ? "&state=tutup" : ""}`}
+										href={`${venueHref}/jadwal?tipe=${encodeURIComponent(court.type)}`}
 									>
 										Lihat slot <ArrowRight size={15} aria-hidden="true" />
 									</ActionLink>
@@ -138,17 +140,10 @@ export function VenuePage({ slug, today }: { slug: string; today: string }) {
 					<Surface className="mt-5 p-5">
 						<h2 className="font-bold">Aturan bermain</h2>
 						<ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted">
-							<li>
-								Datang 15 menit sebelum sesi. Gunakan sepatu olahraga dengan sol
-								bersih.
-							</li>
+							{rules && <li>{rules}</li>}
 							<li>
 								Pindah jadwal atau batalkan paling lambat {cutoff} jam sebelum
 								sesi.
-							</li>
-							<li>
-								Sesuai kebijakan venue, DP diperlukan untuk opsi pembayaran
-								tertentu.
 							</li>
 						</ul>
 					</Surface>
@@ -164,7 +159,7 @@ export function VenuePage({ slug, today }: { slug: string; today: string }) {
 								{ label: "Zona waktu", value: timezone },
 								{
 									label: "Fasilitas",
-									value: "Ruang ganti, parkir, sewa raket",
+									value: facilities || "Belum dicantumkan",
 								},
 								{ label: "Lokasi", value: address ?? venueName },
 							]}
@@ -188,8 +183,7 @@ export function VenuePage({ slug, today }: { slug: string; today: string }) {
 							Kontak venue
 						</h2>
 						<p className="mt-2 text-sm text-muted">
-							Nomor WhatsApp venue akan tampil setelah dihubungkan oleh
-							pengelola.
+							{phone || "Kontak belum dicantumkan."}
 						</p>
 					</Surface>
 				</aside>

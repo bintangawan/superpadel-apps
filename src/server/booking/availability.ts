@@ -55,7 +55,11 @@ export function price(base: number, rates: Rate[], date: string, hour: number) {
 	return applicable[0]?.amount ?? base;
 }
 
-export async function availability(db: DB | Tx, input: z.infer<typeof search>) {
+export async function availability(
+	db: DB | Tx,
+	input: z.infer<typeof search>,
+	staffVenueId?: string,
+) {
 	const { date, duration } = input;
 	const [v] = await db.execute<{
 		id: string;
@@ -77,7 +81,7 @@ export async function availability(db: DB | Tx, input: z.infer<typeof search>) {
  nullif(trim(transfer_instructions),'') is not null as transfer,
  to_char(now() at time zone timezone,'YYYY-MM-DD') as today,
  coalesce(trial_ends_at>now(),false) or exists(select 1 from app.entitlements e where e.venue_id=v.id and now()>=e.starts_at and now()<e.ends_at) as active
- from app.venues v where slug=${input.slug} and status='active'`);
+ from app.venues v where slug=${input.slug} and ${staffVenueId ? sql`v.id=${staffVenueId}` : sql`status='active'`}`);
 	if (!v) fail("NOT_FOUND", "Venue tidak tersedia.");
 	const rows = await db.execute<{
 		id: string;

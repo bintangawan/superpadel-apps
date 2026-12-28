@@ -4,13 +4,7 @@ import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 
 import { useState } from "react";
-import {
-	courts,
-	dateLabel,
-	timeLabel,
-	toneFor,
-	venueHref,
-} from "@/features/demo/data";
+import { dateLabel, timeLabel, toneFor } from "@/lib/display";
 import { Tabs } from "@/ui/interactive";
 import { useQuery } from "@tanstack/react-query";
 import { useTRPC } from "@/app/providers";
@@ -59,7 +53,7 @@ export function AccountBookings() {
 				title="Booking saya"
 				description="Kelola jadwal main dan pembayaran lo."
 				action={
-					<ActionLink href={`${venueHref}/jadwal`}>
+					<ActionLink href="/venue">
 						Cari slot <ArrowRight size={16} aria-hidden="true" />
 					</ActionLink>
 				}
@@ -110,7 +104,7 @@ export function AccountBookings() {
 							}
 							description="Ubah filter atau pilih jadwal main baru."
 							action={
-								<ActionLink href={`${venueHref}/jadwal`} variant="neutral">
+								<ActionLink href="/venue" variant="neutral">
 									Lihat jadwal
 								</ActionLink>
 							}
@@ -123,16 +117,16 @@ export function AccountBookings() {
 						className="grid min-w-0 gap-4 overflow-hidden p-4 sm:grid-cols-[132px_minmax(0,1fr)_auto] sm:items-center"
 					>
 						<div className="relative hidden h-full min-h-24 overflow-hidden rounded-lg sm:block">
-							<Image
-								fill
-								src={
-									courts.find((court) => court.name === booking.court)?.image ??
-									"/courts/indoor.webp"
-								}
-								alt=""
-								sizes="132px"
-								className="object-cover"
-							/>
+							{booking.image && (
+								<Image
+									unoptimized
+									fill
+									src={booking.image}
+									alt=""
+									sizes="132px"
+									className="object-cover"
+								/>
+							)}
 						</div>
 						<div className="min-w-0">
 							<div className="mb-2 flex flex-wrap items-center gap-1.5">

@@ -3,9 +3,8 @@ import { Rental } from "@/features/public/rental";
 import { selection } from "@/server/booking/availability";
 import { ActionLink } from "@/ui/primitives";
 import { notFound } from "next/navigation";
-import { Checkout } from "@/features/public/checkout";
+import { PackageCheckout, Subscription } from "@/features/public/checkout";
 import {
-	checkoutData,
 	queryValue,
 	type CheckoutSearch,
 } from "@/features/public/checkout-data";
@@ -34,19 +33,30 @@ export default async function Page({
 			return (
 				<main className="site-width py-10">
 					<p>Pilih jadwal sebelum checkout.</p>
-					<ActionLink href="/venue/rally-padel-kemang/jadwal">
-						Pilih jadwal
-					</ActionLink>
+					<ActionLink href="/venue">Pilih jadwal</ActionLink>
 				</main>
 			);
 		return <Rental choice={choice.data} />;
 	}
 	if (!["paket", "langganan"].includes(draftId)) notFound();
+	const qs = new URLSearchParams();
+	for (const [k, v] of Object.entries(search))
+		if (typeof v === "string") qs.set(k, v);
+	await requirePlayer(`/checkout/${draftId}?${qs}`);
 	return (
-		<Checkout
-			order={checkoutData(draftId, search)}
-			draftId={draftId}
-			search={search}
-		/>
+		<main className="mx-auto max-w-xl px-4 py-8">
+			{draftId === "paket" ? (
+				<PackageCheckout
+					productId={queryValue(search, "produk") ?? ""}
+					slug={queryValue(search, "venue") ?? ""}
+				/>
+			) : (
+				<Subscription
+					slug={queryValue(search, "venue")}
+					initialPlan={queryValue(search, "paket")}
+					initialCycle={queryValue(search, "siklus")}
+				/>
+			)}
+		</main>
 	);
 }

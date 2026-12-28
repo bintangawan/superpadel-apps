@@ -1,4 +1,4 @@
-import type { Booking } from "./data";
+type Booking = { status: string; id: string; holdExpiresAt?: number };
 
 type Slot = { date: string; court: string; start: number; duration: number };
 type Calendar = {

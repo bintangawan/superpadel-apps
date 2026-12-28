@@ -15,7 +15,7 @@ import {
 	Notice,
 	Badge,
 } from "@/ui/primitives";
-import { dateLabel, rupiah, timeLabel, toneFor } from "@/features/demo/data";
+import { dateLabel, rupiah, timeLabel, toneFor } from "@/lib/display";
 import { downloadText } from "@/ui/interactive";
 
 type Row = inferRouterOutputs<AppRouter>["booking"]["detail"];

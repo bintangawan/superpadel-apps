@@ -1,4 +1,3 @@
-import { venueHref } from "@/features/demo/data";
 import { PublicShell } from "@/features/public/shell";
 import { ActionLink } from "@/ui/primitives";
 
@@ -15,7 +14,7 @@ export default function NotFound() {
 				</p>
 				<div className="flex flex-wrap gap-2">
 					<ActionLink href="/">Kembali ke beranda</ActionLink>
-					<ActionLink href={venueHref} variant="neutral">
+					<ActionLink href="/venue" variant="neutral">
 						Lihat venue
 					</ActionLink>
 				</div>

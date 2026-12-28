@@ -1,3 +1,5 @@
+"use client";
+import { useDirectory } from "@/ui/live";
 import {
 	ArrowRight,
 	ArrowUpRight,
@@ -9,7 +11,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { venueHref } from "@/features/demo/data";
+import { rupiah } from "@/lib/display";
 import { Pricing } from "@/features/public/pricing";
 import { ActionLink } from "@/ui/primitives";
 
@@ -35,18 +37,24 @@ const operations = [
 ];
 
 export default function HomePage() {
+	const q = useDirectory(),
+		venue = q.data?.venues[0],
+		price = q.data?.plans[0]?.monthly;
+	const venueHref = venue ? `/venue/${venue.slug}` : "/venue";
 	return (
 		<main>
 			<section className="site-width py-3.5 sm:py-5">
 				<div className="relative isolate flex min-h-[550px] items-end overflow-hidden rounded-[1.15rem] bg-[#102921] text-white sm:min-h-[620px] lg:items-center">
-					<Image
-						src="/courts/indoor.webp"
-						alt="Lapangan padel indoor dengan cahaya sore"
-						fill
-						priority
-						sizes="(max-width: 1350px) 98vw, 1328px"
-						className="object-cover object-[57%_55%]"
-					/>
+					{venue?.cover && (
+						<Image
+							unoptimized
+							src={venue.cover}
+							alt={venue.name}
+							fill
+							priority
+							className="object-cover object-[57%_55%]"
+						/>
+					)}
 					<div className="hero-scrim absolute inset-0" />
 					<div className="relative z-10 max-w-[54rem] p-5 pb-20 sm:p-12 sm:pb-24 lg:p-16">
 						<p className="mb-4 text-sm font-semibold tracking-wide text-lime">
@@ -75,14 +83,15 @@ export default function HomePage() {
 					</div>
 					<div className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-3 border-t border-white/20 bg-[#081f1b8c] px-5 py-3.5 text-xs text-white/85 sm:px-9">
 						<span className="flex items-center gap-1.5">
-							<MapPin size={15} aria-hidden="true" /> Contoh venue · Rally Padel
-							Kemang
+							<MapPin size={15} aria-hidden="true" />{" "}
+							{venue?.name ?? "Cari venue"}
 						</span>
 						<Link
 							href="/#harga"
 							className="hidden items-center gap-1.5 rounded underline-offset-4 hover:underline sm:flex"
 						>
-							Mulai Rp150.000/bulan <ArrowRight size={13} aria-hidden="true" />
+							{price ? `Mulai ${rupiah(price)}/bulan` : "Lihat harga"}{" "}
+							<ArrowRight size={13} aria-hidden="true" />
 						</Link>
 					</div>
 				</div>
@@ -123,25 +132,30 @@ export default function HomePage() {
 						</div>
 					</div>
 					<div className="relative flex min-h-80 flex-col justify-end overflow-hidden rounded-[1rem] bg-[#153a31] p-5 sm:p-8">
-						<Image
-							src="/courts/outdoor.webp"
-							alt="Lapangan padel outdoor dengan pepohonan di sekitarnya"
-							fill
-							sizes="(max-width: 1023px) 96vw, 720px"
-							className="object-cover object-center"
-						/>
+						{venue?.poster && (
+							<Image
+								unoptimized
+								src={venue.poster}
+								alt={venue.name}
+								fill
+								className="object-cover object-center"
+							/>
+						)}
 						<div className="relative grid gap-3 rounded-xl bg-surface p-4 shadow-lg sm:grid-cols-[1fr_auto] sm:items-center sm:p-5">
 							<div>
 								<p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-primary">
 									<UsersRound size={14} aria-hidden="true" /> Tampilan untuk
 									pemain
 								</p>
-								<p className="font-bold">Jadwal Rally Padel Kemang</p>
+								<p className="font-bold">Jadwal {venue?.name ?? "venue"}</p>
 								<p className="mt-1 text-sm text-muted">
 									Pilih lapangan, jam, dan durasi main.
 								</p>
 							</div>
-							<ActionLink href={`${venueHref}/jadwal`} variant="neutral">
+							<ActionLink
+								href={venue ? `${venueHref}/jadwal` : venueHref}
+								variant="neutral"
+							>
 								Lihat jadwal <ArrowRight size={15} aria-hidden="true" />
 							</ActionLink>
 						</div>

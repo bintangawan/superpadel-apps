@@ -3,15 +3,9 @@
 import { ArrowRight, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
-import {
-	dateAt,
-	dateLabel,
-	rupiah,
-	timeLabel,
-	toneFor,
-} from "@/features/demo/data";
-import { overlaps } from "@/features/demo/availability";
-import { useOperations, todayWIB } from "./use-operations";
+import { dateAt, dateLabel, rupiah, timeLabel, toneFor } from "@/lib/display";
+import { overlaps } from "@/lib/availability";
+import { useOperations, useVenueDay } from "./use-operations";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTRPC } from "@/app/providers";
 import { useParams } from "next/navigation";
@@ -31,15 +25,15 @@ import {
 	Surface,
 } from "@/ui/primitives";
 
-export function Overview({ view }: { view?: string }) {
-	const demoDate = todayWIB();
-	const { state, courts, adminHref, error, pending } = useOperations(
-		demoDate,
-		"day",
-	);
+export function Overview() {
+	const currentDate = useVenueDay().today;
+	const { state, courts, adminHref, error, pending, activePlan } =
+		useOperations(currentDate, "day");
 	if (pending) return <Notice>Memuat ringkasan...</Notice>;
 	if (error) return <Notice>Ringkasan tidak tersedia.</Notice>;
-	const today = state.bookings.filter((booking) => booking.date === demoDate);
+	const today = state.bookings.filter(
+		(booking) => booking.date === currentDate,
+	);
 	const active = today.filter(
 		(booking) =>
 			booking.status !== "Dibatalkan" && booking.status !== "Kedaluwarsa",
@@ -53,7 +47,7 @@ export function Overview({ view }: { view?: string }) {
 		<>
 			<PageTitle
 				title="Ringkasan venue"
-				description={dateLabel(demoDate, true)}
+				description={dateLabel(currentDate, true)}
 				action={
 					<>
 						<ActionLink href={`${adminHref}/kalender`} variant="neutral">
@@ -65,7 +59,7 @@ export function Overview({ view }: { view?: string }) {
 					</>
 				}
 			/>
-			{view === "baru" && (
+			{!courts.length && (
 				<div className="mb-4">
 					<Notice>
 						Tambahkan lapangan dan tarif pertama untuk membuka jadwal.{" "}
@@ -78,7 +72,7 @@ export function Overview({ view }: { view?: string }) {
 					</Notice>
 				</div>
 			)}
-			{view === "kedaluwarsa" && (
+			{!activePlan && (
 				<div className="mb-4">
 					<Notice tone="warning">
 						Langganan berakhir. Reservasi lama tetap dapat dikelola.{" "}
@@ -240,14 +234,15 @@ export function CalendarPage({ action }: { action?: string }) {
 		),
 		blockSlot = useMutation(trpc.venueCalendar.block.mutationOptions()),
 		release = useMutation(trpc.venueCalendar.unblock.mutationOptions());
-	const [date, setDate] = useState(todayWIB);
+	const { today, timeZone } = useVenueDay();
+	const [date, setDate] = useState(today);
 	const [tab, setTab] = useState("Hari");
 	const [courtFilter, setCourtFilter] = useState("");
 	const [timeFilter, setTimeFilter] = useState("Sore & malam");
 	const [modal, setModal] = useState<"booking" | "blokir" | undefined>(
 		action === "booking" ? "booking" : undefined,
 	);
-	const [choice, setChoice] = useState({ court: "Court 1", hour: 17 });
+	const [choice, setChoice] = useState<{ court?: string; hour?: number }>({});
 	const [notice, setNotice] = useState("");
 	const [error, setError] = useState("");
 	const {
@@ -276,7 +271,7 @@ export function CalendarPage({ action }: { action?: string }) {
 			booking.date === date &&
 			["Terkonfirmasi", "Menunggu bayar", "Selesai"].includes(booking.status),
 	);
-	function open(kind: "booking" | "blokir", court = "Court 1", hour = 17) {
+	function open(kind: "booking" | "blokir", court?: string, hour?: number) {
 		setChoice({ court, hour });
 		setError("");
 		setModal(kind);
@@ -580,7 +575,7 @@ export function CalendarPage({ action }: { action?: string }) {
 								>
 									{hours.map((hour) => (
 										<option key={hour} value={hour}>
-											{timeLabel(hour)} WIB
+											{timeLabel(hour)} {timeZone}
 										</option>
 									))}
 								</select>
@@ -640,7 +635,7 @@ export function CalendarPage({ action }: { action?: string }) {
 
 export function Reservations() {
 	const { state, courts, adminHref, error, pending } = useOperations(
-		todayWIB(),
+		useVenueDay().today,
 		"list",
 	);
 	if (pending) return <Notice>Memuat reservasi...</Notice>;
@@ -743,7 +738,7 @@ export function Reservations() {
 	);
 }
 
-export function ReservationDetail({ id }: { id: string; view?: string }) {
+export function ReservationDetail({ id }: { id: string }) {
 	const { venueSlug } = useParams<{ venueSlug: string }>();
 	return <BookingDetail id={id} slug={venueSlug} />;
 }

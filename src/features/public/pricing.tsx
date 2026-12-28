@@ -1,13 +1,16 @@
 "use client";
+import { useDirectory, Loading } from "@/ui/live";
 
 import { ArrowUpRight, Check } from "lucide-react";
 import { useState } from "react";
-import { plans, rupiah } from "@/features/demo/data";
+import { rupiah } from "@/lib/display";
 import { Tabs } from "@/ui/interactive";
 import { ActionLink } from "@/ui/primitives";
 
 export function Pricing() {
 	const [period, setPeriod] = useState("Bulanan");
+	const q = useDirectory();
+	const plans = q.data?.plans ?? [];
 	const yearly = period === "Tahunan";
 	return (
 		<section
@@ -23,8 +26,7 @@ export function Pricing() {
 						Pilih paket untuk venue lo.
 					</h2>
 					<p className="mt-4 max-w-sm leading-relaxed text-muted">
-						Satu langganan mencakup semua lapangan di satu venue. Bayar tahunan
-						dan hemat 15%.
+						Satu langganan mencakup semua lapangan di satu venue.
 					</p>
 					<div className="mt-6">
 						<Tabs
@@ -35,8 +37,9 @@ export function Pricing() {
 					</div>
 				</div>
 				<div className="grid gap-3 sm:grid-cols-2">
+					{!q.data && <Loading error={q.isError} />}
 					{plans.map((plan) => {
-						const pro = plan.name === "Pro";
+						const pro = plan.quota > 0;
 						return (
 							<article
 								key={plan.name}
@@ -64,13 +67,18 @@ export function Pricing() {
 									className={`mt-1 text-xs ${pro ? "text-[#d4e7df]" : "text-muted"}`}
 								>
 									{yearly
-										? `Hemat ${rupiah(plan.saving)} · dibayar di muka`
+										? `Hemat ${rupiah(plan.monthly * 12 - plan.yearly)} · dibayar di muka`
 										: "Per venue · termasuk semua lapangan"}
 								</p>
 								<ul
 									className={`my-6 grid flex-1 content-start gap-3 border-t pt-5 text-sm ${pro ? "border-white/20" : "border-border"}`}
 								>
-									{plan.features.map((feature) => (
+									{[
+										...plan.features,
+										...(plan.quota
+											? [`${plan.quota} pengingat per bulan`]
+											: []),
+									].map((feature) => (
 										<li key={feature} className="flex items-start gap-2">
 											<Check
 												size={16}

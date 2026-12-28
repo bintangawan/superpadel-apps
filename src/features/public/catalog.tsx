@@ -12,15 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import {
-	dateAt,
-	dateLabel,
-	products,
-	rupiah,
-	timeLabel,
-	venueHref,
-	venueName,
-} from "@/features/demo/data";
+import { dateAt, dateLabel, rupiah, timeLabel } from "@/lib/display";
 import { useQuery } from "@tanstack/react-query";
 import { useTRPC } from "@/app/providers";
 import {
@@ -39,12 +31,10 @@ export function Catalog({
 	slug,
 	today,
 	initialType,
-	view,
 }: {
 	slug: string;
 	today: string;
 	initialType?: string;
-	view?: string;
 }) {
 	const trpc = useTRPC();
 	const venueHref = `/venue/${slug}`;
@@ -171,8 +161,11 @@ export function Catalog({
 									}}
 								>
 									<option value="Semua">Semua tipe</option>
-									<option>Indoor</option>
-									<option>Outdoor</option>
+									{Array.from(new Set(courts.map((c) => c.type))).map(
+										(type) => (
+											<option key={type}>{type}</option>
+										),
+									)}
 								</select>
 							</Field>
 							<Field label="Waktu">
@@ -206,14 +199,7 @@ export function Catalog({
 							</Field>
 						</div>
 					</Surface>
-					{view === "berubah" && (
-						<div className="mt-4">
-							<Notice tone="warning">
-								Slot yang sebelumnya dipilih sudah berubah. Silakan pilih waktu
-								lain.
-							</Notice>
-						</div>
-					)}
+
 					<div className="mt-4 grid gap-3">
 						{query.isPending ? (
 							<Notice>Memuat jadwal...</Notice>
@@ -333,70 +319,41 @@ export function Catalog({
 	);
 }
 
-export function PublicPackages({ view }: { view?: string }) {
+export function PublicPackages({ slug }: { slug: string }) {
+	const t = useTRPC(),
+		q = useQuery(t.catalog.packages.queryOptions({ slug }));
 	return (
-		<main className="site-width py-8 sm:py-12">
+		<main className="site-width py-8">
 			<PageTitle
 				title="Paket member"
-				description={`Kredit jam main di ${venueName}.`}
-			>
-				<Link
-					href={venueHref}
-					className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary"
-				>
-					<ArrowLeft size={15} aria-hidden="true" /> Lihat venue
-				</Link>
-			</PageTitle>
-			{view === "kosong" ? (
-				<Surface>
-					<Empty
-						title="Belum ada paket member"
-						description="Booking lapangan satuan tetap tersedia."
-						action={
-							<ActionLink href={`${venueHref}/jadwal`}>Lihat jadwal</ActionLink>
-						}
-					/>
-				</Surface>
+				description={q.data?.venue}
+				action={
+					<ActionLink variant="neutral" href={`/venue/${slug}`}>
+						Lihat venue
+					</ActionLink>
+				}
+			/>
+			{!q.data ? (
+				<Notice>{q.isError ? "Gagal memuat paket." : "Memuat paket..."}</Notice>
+			) : !q.data.products.length ? (
+				<Empty title="Belum ada paket aktif" />
 			) : (
-				<div className="grid max-w-4xl gap-3 md:grid-cols-2">
-					{products.map((product) => (
-						<Surface key={product.id} className="flex flex-col p-5 sm:p-7">
-							<div className="flex items-start justify-between gap-3">
-								<span className="grid size-10 place-items-center rounded-lg bg-success-surface text-primary">
-									<Ticket size={21} aria-hidden="true" />
-								</span>
-								<Badge tone={view === "nonaktif" ? "neutral" : "success"}>
-									{view === "nonaktif"
-										? "Sedang tidak dijual"
-										: `Berlaku ${product.days} hari`}
-								</Badge>
-							</div>
-							<h2 className="mt-4 text-2xl font-bold tracking-tight">
-								{product.name}
-							</h2>
-							<p className="mt-1 text-sm text-muted">{product.rule}</p>
-							<p className="mt-5 text-3xl font-bold tracking-tight tabular-nums">
-								{rupiah(product.price)}
+				<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+					{q.data.products.map((p) => (
+						<Surface key={p.id} className="grid gap-4 p-6">
+							<h2 className="text-xl font-bold">{p.name}</h2>
+							<p>
+								{String(
+									(p.rules as { description?: string })?.description ?? "",
+								)}
 							</p>
-							<details className="mb-5 mt-4 border-t border-border pt-3 text-sm text-muted">
-								<summary className="cursor-pointer font-semibold text-ink">
-									Syarat pemakaian
-								</summary>
-								<p className="mt-2 leading-relaxed">
-									{product.hours} jam main, berlaku {product.days} hari setelah
-									pembayaran diverifikasi. Kredit dipakai sesuai lapangan dan
-									waktu yang tercantum pada paket.
-								</p>
-							</details>
-							{view !== "nonaktif" && (
-								<ActionLink
-									className="mt-auto"
-									href={`/masuk?next=${encodeURIComponent(`/checkout/paket?produk=${product.id}`)}`}
-								>
-									{view === "perpanjang" ? "Perpanjang paket" : "Beli paket"}{" "}
-									<ArrowRight size={16} aria-hidden="true" />
-								</ActionLink>
-							)}
+							<p>
+								{p.minutes} menit · {p.validDays} hari
+							</p>
+							<strong>{rupiah(p.amount)}</strong>
+							<ActionLink href={`/checkout/paket?venue=${slug}&produk=${p.id}`}>
+								Beli paket
+							</ActionLink>
 						</Surface>
 					))}
 				</div>

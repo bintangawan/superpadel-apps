@@ -4,10 +4,15 @@ import { useParams } from "next/navigation";
 import { useTRPC } from "@/app/providers";
 import { label } from "@/features/account/detail";
 
-export const todayWIB = () =>
-	new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(
-		new Date(),
-	);
+import { useContext } from "react";
+import { VenueZone } from "./shell";
+export function useVenueDay() {
+	const timeZone = useContext(VenueZone);
+	return {
+		timeZone,
+		today: new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date()),
+	};
+}
 const channel: Record<string, string> = {
 	web: "Web",
 	phone: "Telepon",
@@ -32,7 +37,7 @@ export function useOperations(date: string, mode: "list" | "day" | "week") {
 		retry: 1,
 	});
 	const schedule = useQuery({
-		...trpc.publicVenue.availability.queryOptions({ slug, date, duration: 1 }),
+		...trpc.venueCalendar.schedule.queryOptions({ slug, date, duration: 1 }),
 		retry: 1,
 		refetchInterval: 30000,
 	});
@@ -47,6 +52,7 @@ export function useOperations(date: string, mode: "list" | "day" | "week") {
 		})) ?? [];
 	return {
 		slug,
+		activePlan: schedule.data?.active,
 		adminHref: `/admin/${slug}`,
 		courts: schedule.data?.courts ?? [],
 		state: { bookings, blocks: blocks.data ?? [] },

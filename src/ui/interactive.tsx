@@ -1,15 +1,8 @@
 "use client";
 
 import { Search, X } from "lucide-react";
-import {
-	type FormEvent,
-	type ReactNode,
-	useEffect,
-	useId,
-	useRef,
-	useState,
-} from "react";
-import { Button, Empty, inputClass, Notice, Surface } from "./primitives";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Button, Empty, inputClass, Surface } from "./primitives";
 
 export function Dialog({
 	title,
@@ -57,32 +50,6 @@ export function Dialog({
 			</div>
 			{children}
 		</dialog>
-	);
-}
-
-export function FormPanel({
-	children,
-	submit = "Simpan perubahan",
-	onSubmit,
-}: {
-	children: ReactNode;
-	submit?: string;
-	onSubmit?: (data: FormData) => string | undefined;
-}) {
-	const [notice, setNotice] = useState("");
-	function save(event: FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		const result = onSubmit?.(new FormData(event.currentTarget));
-		setNotice(result ?? "Perubahan tersimpan di pratinjau ini.");
-	}
-	return (
-		<form className="grid gap-4" onSubmit={save}>
-			{children}
-			{notice && <Notice tone="success">{notice}</Notice>}
-			<Button type="submit" className="justify-self-start">
-				{submit}
-			</Button>
-		</form>
 	);
 }
 

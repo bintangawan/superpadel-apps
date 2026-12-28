@@ -1,9 +1,8 @@
 import { requirePlayer } from "@/server/access";
 import { BookingDetail } from "@/features/account/detail";
 import { notFound } from "next/navigation";
-import { CheckoutStatus } from "@/features/public/checkout";
+import { OrderStatus } from "@/features/public/checkout";
 import {
-	checkoutData,
 	queryValue,
 	type CheckoutSearch,
 } from "@/features/public/checkout-data";
@@ -28,11 +27,13 @@ export default async function Page({
 		);
 	}
 	if (!["paket", "langganan"].includes(draftId)) notFound();
+	const qs = new URLSearchParams();
+	for (const [k, v] of Object.entries(search))
+		if (typeof v === "string") qs.set(k, v);
+	await requirePlayer(`/checkout/${draftId}/status?${qs}`);
 	return (
-		<CheckoutStatus
-			order={checkoutData(draftId, search)}
-			draftId={draftId}
-			search={search}
-		/>
+		<main className="mx-auto max-w-xl px-4 py-8">
+			<OrderStatus id={queryValue(search, "order") ?? ""} />
+		</main>
 	);
 }

@@ -22,8 +22,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useState } from "react";
-import { demoSlug, venueName } from "@/features/demo/data";
+import { createContext, type ReactNode, useState } from "react";
+
 import { Brand } from "@/ui/brand";
 import { ActionLink, Button } from "@/ui/primitives";
 
@@ -68,16 +68,17 @@ const platformGroups = [
 	},
 ];
 
-export const adminHref = `/admin/${demoSlug}`;
-
+export const VenueZone = createContext<string | undefined>(undefined);
 export function AdminShell({
 	area = "venue",
 	staff = false,
+	timezone,
 	slug,
 	name,
 	children,
 }: {
 	staff?: boolean;
+	timezone?: string;
 	slug?: string;
 	name?: string;
 	area?: "venue" | "platform";
@@ -90,14 +91,12 @@ export function AdminShell({
 	const groups = platform
 		? platformGroups
 		: staff
-			? venueGroups
-					.slice(0, 2)
-					.map((group) => ({
-						...group,
-						links: group.links.filter((link) =>
-							["", "/kalender", "/booking", "/member"].includes(link.path),
-						),
-					}))
+			? venueGroups.slice(0, 2).map((group) => ({
+					...group,
+					links: group.links.filter((link) =>
+						["", "/kalender", "/booking", "/member"].includes(link.path),
+					),
+				}))
 			: venueGroups;
 	const active = groups
 		.flatMap((group) => group.links)
@@ -106,7 +105,7 @@ export function AdminShell({
 				? path === base + entry.path || path.startsWith(`${base}${entry.path}/`)
 				: path === base,
 		);
-	const display = platform ? "Admin platform" : (name ?? venueName);
+	const display = platform ? "Admin platform" : (name ?? slug);
 	return (
 		<div className="min-h-dvh lg:grid lg:grid-cols-[235px_minmax(0,1fr)]">
 			<aside
@@ -127,7 +126,7 @@ export function AdminShell({
 					</div>
 					<div className="mb-5 rounded-lg border border-white/15 bg-white/5 p-2.5">
 						<p className="text-xs text-white/65">
-							{platform ? "Ruang kerja" : "Venue aktif"}
+							{platform ? "Ruang kerja" : "Venue"}
 						</p>
 						<p className="mt-1 text-sm font-semibold">{display}</p>
 					</div>
@@ -158,12 +157,11 @@ export function AdminShell({
 						))}
 					</nav>
 					<Link
-						href={platform ? adminHref : "/akun/booking"}
+						href={"/akun/booking"}
 						onClick={() => setOpen(false)}
 						className="mt-5 flex items-center gap-2 border-t border-white/20 px-2 pt-4 text-xs font-semibold text-white/80 hover:text-lime"
 					>
-						<CircleHelp size={15} aria-hidden="true" />{" "}
-						{platform ? "Dashboard venue" : "Akun pemain"}
+						<CircleHelp size={15} aria-hidden="true" /> {"Akun pemain"}
 					</Link>
 				</div>
 			</aside>
@@ -190,17 +188,17 @@ export function AdminShell({
 					</div>
 					<div className="flex gap-2">
 						<ActionLink
-							href={platform ? adminHref : `/venue/${slug}`}
+							href={platform ? "/venue" : `/venue/${slug}`}
 							variant="neutral"
 							className="!px-2.5 sm:!px-3"
 						>
-							{platform ? "Panel venue" : "Halaman venue"}{" "}
+							{platform ? "Cari venue" : "Halaman venue"}{" "}
 							<ArrowUpRight size={14} aria-hidden="true" />
 						</ActionLink>
 					</div>
 				</header>
 				<main className="mx-auto max-w-[96rem] min-w-0 px-3 py-5 sm:p-7 lg:p-8">
-					{children}
+					<VenueZone.Provider value={timezone}>{children}</VenueZone.Provider>
 				</main>
 			</div>
 		</div>

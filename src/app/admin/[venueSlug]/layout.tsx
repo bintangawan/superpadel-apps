@@ -16,6 +16,7 @@ export default async function Layout({
 			staff={venue.role === "staff"}
 			slug={venueSlug}
 			name={venue.name}
+			timezone={venue.timezone}
 		>
 			{children}
 		</AdminShell>

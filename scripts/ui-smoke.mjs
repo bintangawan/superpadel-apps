@@ -95,7 +95,7 @@ try {
 	const errors = [];
 	page.on("pageerror", (e) => errors.push(e.message));
 	page.on("response", (r) => {
-		if (r.status() >= 500)
+		if (r.status() >= 400 && r.url().includes("/api/trpc/"))
 			errors.push(`${r.url().split("?")[0]} ${r.status()}`);
 	});
 	await page.route("**/*", (r) =>
@@ -109,7 +109,7 @@ try {
 		const body = await page.locator("body").innerText();
 		assert.doesNotMatch(
 			body,
-			/Halaman belum berhasil dimuat|Application error|Internal Server Error|This page could not be found/i,
+			/Data gagal dimuat|Halaman belum berhasil dimuat|Application error|Internal Server Error|This page could not be found/i,
 			path,
 		);
 		if (/^\/(akun|admin|platform)/.test(path))
@@ -136,6 +136,43 @@ try {
 	const booking = new URL(page.url()).searchParams.get("booking");
 	assert.ok(booking);
 	console.log("Checkout, OTP fixture, receipt OK");
+	const product = `Jam ${id.slice(0, 8)}`;
+	await open(`/admin/${slug}/paket`);
+	const form = page.locator("form").last();
+	await form.getByLabel("Nama").fill(product);
+	await form.getByLabel("Kredit menit").fill("180");
+	await form.getByLabel("Masa berlaku").fill("30");
+	await form.getByLabel("Harga").fill("450000");
+	await form.getByRole("button", { name: "Simpan" }).click();
+	await page.getByRole("heading", { name: product }).waitFor();
+	await open(`/venue/${slug}/paket`);
+	await page
+		.locator("section")
+		.filter({ hasText: product })
+		.getByRole("link", { name: "Beli paket" })
+		.click();
+	await page.getByRole("button", { name: "Buat tagihan paket" }).click();
+	await page.waitForURL("**/checkout/paket/status?**");
+	const order = new URL(page.url()).searchParams.get("order");
+	await page.getByText(`Referensi ${order}`).waitFor();
+	await open(`/admin/${slug}/pembayaran`);
+	const verify = page
+		.locator("form")
+		.filter({ hasText: "Aktifkan paket" })
+		.first();
+	await verify.getByRole("checkbox").check();
+	await verify.getByRole("button").click();
+	await page.getByText(order, { exact: true }).first().waitFor();
+	await page.waitForLoadState("networkidle");
+	await open("/akun/paket");
+	await page
+		.locator("section")
+		.filter({ hasText: product })
+		.getByRole("link", { name: "Lihat detail" })
+		.click();
+	await page.getByText(/180 menit tersisa/).waitFor();
+	const membership = new URL(page.url()).pathname.split("/").pop();
+	console.log("Catalog, purchase and membership activation OK");
 	const routes = readdirSync("src/app", { recursive: true })
 		.map(String)
 		.map((p) => p.replaceAll("\\", "/"))
@@ -153,9 +190,9 @@ try {
 						p.includes("booking/")
 							? booking
 							: p.includes("member/")
-								? "dimas"
+								? membership
 								: p.includes("paket/")
-									? "paket-10-jam"
+									? membership
 									: slug,
 					)}`,
 		);
@@ -168,6 +205,26 @@ try {
 			await page.getByRole("button", { name: "Booking manual" }).waitFor();
 	}
 	console.log(routes.length, "routes rendered");
+	await open("/daftar-venue");
+	const newSlug = `pilot-${id}`;
+	await page.getByLabel("Nama venue").fill(`Venue ${id.slice(0, 8)}`);
+	await page.getByLabel("Alamat halaman venue").fill(newSlug);
+	await page.getByLabel("Alamat", { exact: true }).fill("Test");
+	await page.getByRole("button", { name: "Buat invoice" }).click();
+	await page.waitForURL("**/checkout/langganan/status?**");
+	await page.getByText(/Referensi /).waitFor();
+	await open(`/admin/${newSlug}/langganan`);
+	await page
+		.getByRole("link", { name: /pending/ })
+		.first()
+		.waitFor();
+	await open(`/platform/rekonsiliasi?venue=${newSlug}`);
+	await page.getByLabel("Dana dan referensi sudah sesuai").check();
+	await page.getByRole("button", { name: "Verifikasi pembayaran" }).click();
+	await page.getByText(/paid/).first().waitFor();
+	await open(`/admin/${newSlug}/langganan`);
+	await page.getByRole("link", { name: /paid/ }).first().waitFor();
+	console.log("Venue registration and SaaS invoice OK");
 	await open(`/admin/${slug}/kalender`);
 	await page.getByLabel("Tanggal kalender").fill(date);
 	await page.getByRole("button", { name: "Tambah booking" }).first().click();

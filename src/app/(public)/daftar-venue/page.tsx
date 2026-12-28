@@ -1,4 +1,5 @@
-import { VenueSignup } from "@/features/public/auth";
+import { requirePlayer } from "@/server/access";
+import { VenueSignup } from "@/features/public/checkout";
 import {
 	type CheckoutSearch,
 	queryValue,
@@ -9,6 +10,9 @@ export default async function Page({
 	searchParams: Promise<CheckoutSearch>;
 }) {
 	const search = await searchParams;
+	await requirePlayer(
+		`/daftar-venue?${new URLSearchParams({ paket: queryValue(search, "paket") ?? "", siklus: queryValue(search, "siklus") ?? "" })}`,
+	);
 	return (
 		<VenueSignup
 			initialPlan={queryValue(search, "paket")}
