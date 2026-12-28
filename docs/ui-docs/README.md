@@ -75,6 +75,12 @@ Di terminal kedua, set TEST_DATABASE_URL ke alamat uji yang sama. Jalankan `npm 
 
 Login nyata membutuhkan pengujian terpisah dengan email yang menerima OTP. Simulator hanya menguji komunikasi aplikasi dengan format respons Auth dan tidak membuktikan pengiriman email oleh Supabase.
 
+## Memeriksa hydration di beranda
+
+Jalankan `node scripts/hydration-smoke.mjs` saat Next.js dev aktif di port 3000 dan direktori venue dapat dibaca. Skrip membuka tiga halaman terpisah. Sesi bersih dan simulasi atribut ekstensi `bis_skin_checked="1"` harus menghasilkan nol peringatan. Kontrol sengaja menambahkan `data-test-mismatch` dan harus memunculkan peringatan React di log dev.
+
+Pada mode pengembangan, [instrumentasi klien](../../src/instrumentation-client.ts) hanya menghapus penanda yang dikenal pada div sebelum hydration. Tidak ada pengamat DOM permanen. Jika muncul peringatan baru, periksa selisih atribut dan bandingkan dengan sesi tanpa ekstensi. Perubahan yang terjadi setelah instrumentasi tetap bisa terdeteksi.
+
 ## Pemeriksaan responsif dan jaringan
 
 Jalankan `npm run test:ui` dengan server pengujian terisolasi seperti di atas. Setiap rute diperiksa pada lebar 1280, 390 dan 320 piksel. Tes juga memeriksa penerusan tanggal dan durasi dari beranda ke jadwal. Periksa menu seluler dengan keyboard dan gulir tabel atau kalender di dalam panel masing-masing.
