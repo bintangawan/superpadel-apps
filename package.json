@@ -11,6 +11,7 @@
     "start": "next start",
     "lint": "biome lint .",
     "typecheck": "next typegen && tsc --noEmit",
+    "db:seed": "tsx scripts/seed-venue.ts",
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",
     "env:check": "node scripts/check-env.mts",
@@ -42,6 +43,7 @@
     "@types/react-dom": "19.3.0",
     "drizzle-kit": "0.31.11",
     "tailwindcss": "4.3.5",
+    "tsx": "4.23.16",
     "typescript": "7.1.2"
   }
 }

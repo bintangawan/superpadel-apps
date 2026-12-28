@@ -44,6 +44,10 @@ export const venues = table("venues", {
 	name: text("name").notNull(),
 	timezone: text("timezone").notNull().default("Asia/Jakarta"),
 	address: text("address"),
+	trialEndsAt: time("trial_ends_at"),
+	payAtVenue: boolean("pay_at_venue").notNull().default(false),
+	transferInstructions: text("transfer_instructions"),
+	changeCutoffHours: integer("change_cutoff_hours").notNull().default(24),
 	status: status(),
 });
 const tenant = () => ({
@@ -79,6 +83,7 @@ export const courts = table(
 		...tenant(),
 		name: text("name").notNull(),
 		active: boolean("active").default(true).notNull(),
+		type: text("type").default("Indoor").notNull(),
 		baseRate: integer("base_rate_idr").notNull(),
 	},
 	(t) => [
