@@ -23,7 +23,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useState } from "react";
-import { demoSlug, venueHref, venueName } from "@/features/demo/data";
+import { demoSlug, venueName } from "@/features/demo/data";
 import { Brand } from "@/ui/brand";
 import { ActionLink, Button } from "@/ui/primitives";
 
@@ -72,15 +72,19 @@ export const adminHref = `/admin/${demoSlug}`;
 
 export function AdminShell({
 	area = "venue",
+	slug,
+	name,
 	children,
 }: {
+	slug?: string;
+	name?: string;
 	area?: "venue" | "platform";
 	children: ReactNode;
 }) {
 	const path = usePathname();
 	const [open, setOpen] = useState(false);
 	const platform = area === "platform";
-	const base = platform ? "/platform" : adminHref;
+	const base = platform ? "/platform" : `/admin/${slug}`;
 	const groups = platform ? platformGroups : venueGroups;
 	const active = groups
 		.flatMap((group) => group.links)
@@ -89,7 +93,7 @@ export function AdminShell({
 				? path === base + entry.path || path.startsWith(`${base}${entry.path}/`)
 				: path === base,
 		);
-	const display = platform ? "Admin platform" : venueName;
+	const display = platform ? "Admin platform" : (name ?? venueName);
 	return (
 		<div className="min-h-dvh lg:grid lg:grid-cols-[235px_minmax(0,1fr)]">
 			<aside
@@ -146,7 +150,7 @@ export function AdminShell({
 						className="mt-5 flex items-center gap-2 border-t border-white/20 px-2 pt-4 text-xs font-semibold text-white/80 hover:text-lime"
 					>
 						<CircleHelp size={15} aria-hidden="true" />{" "}
-						{platform ? "Demo dashboard venue" : "Demo akun pemain"}
+						{platform ? "Dashboard venue" : "Akun pemain"}
 					</Link>
 				</div>
 			</aside>
@@ -173,7 +177,7 @@ export function AdminShell({
 					</div>
 					<div className="flex gap-2">
 						<ActionLink
-							href={platform ? adminHref : venueHref}
+							href={platform ? adminHref : `/venue/${slug}`}
 							variant="neutral"
 							className="!px-2.5 sm:!px-3"
 						>

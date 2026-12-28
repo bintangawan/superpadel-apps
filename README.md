@@ -61,8 +61,6 @@ Migrasi 0001 membuat 30 tabel. Migrasi 0002 menghubungkan profil ke Supabase Aut
 
 Route tRPC menyuntikkan pembaca identitas Supabase ke context. Logika ketersediaan demo terpisah dari React dan bisa diuji dengan `node --test scripts/availability.test.mjs`. Hanya prosedur health yang sudah tersedia. Otorisasi per venue, transaksi booking, integrasi pembayaran, Storage, Cron dan worker masih perlu implementasi sebelum memakai data nyata.
 
-## Pratinjau UI
+## Login dan pengujian
 
-Buka `/masuk` lalu pilih **Pratinjau dashboard** untuk melihat area pemain, venue, atau platform. Contoh venue publik tersedia di `/venue/rally-padel-kemang`. Kode verifikasi demo adalah `123456`.
-
-Booking dan profil demo tersimpan di browser. Pembayaran, pengingat, dan pengaturan yang ditampilkan menggunakan data contoh. Gunakan proses aplikasi terpisah untuk menghubungkan fitur UI ke backend.
+Aktifkan provider email Supabase. Sertakan `{{ .Token }}` dalam template Magic Link dan Confirm signup agar pengguna menerima kode OTP. Gunakan tab yang sama selama verifikasi. Lihat [panduan UI](docs/ui-docs/README.md) dan [kontrak API](docs/api-docs/README.md).

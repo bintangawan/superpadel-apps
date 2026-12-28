@@ -3,9 +3,9 @@
 import { ArrowLeft, ArrowRight, Mail, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useState, useEffect } from "react";
 import { plans, rupiah } from "@/features/demo/data";
-import { useDemo } from "@/features/demo/store";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import {
 	ActionLink,
 	Button,
@@ -27,17 +27,29 @@ function safeNext(next?: string) {
 
 export function SignIn({ next }: { next?: string }) {
 	const router = useRouter();
-	const { update } = useDemo();
-	function submit(event: FormEvent<HTMLFormElement>) {
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState("");
+	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		const email = String(new FormData(event.currentTarget).get("email"));
-		update((previous) => ({
-			...previous,
-			profile: { ...previous.profile, email },
-		}));
-		router.push(
-			`/verifikasi?next=${encodeURIComponent(safeNext(next) ?? "/akun/booking")}`,
-		);
+		const email = String(new FormData(event.currentTarget).get("email")).trim();
+		setBusy(true);
+		setError("");
+		try {
+			sessionStorage.setItem("otp-email", email);
+			const { error } = await createSupabaseBrowserClient().auth.signInWithOtp({
+				email,
+			});
+			if (error) throw error;
+			router.push(
+				`/verifikasi?next=${encodeURIComponent(safeNext(next) ?? "/akun/booking")}`,
+			);
+		} catch {
+			setError(
+				"Kode belum terkirim. Periksa email atau tunggu sebentar sebelum mencoba lagi.",
+			);
+		} finally {
+			setBusy(false);
+		}
 	}
 	return (
 		<main className="site-width grid min-h-[68vh] place-items-center py-9 sm:py-14">
@@ -64,11 +76,12 @@ export function SignIn({ next }: { next?: string }) {
 							required
 						/>
 					</Field>
-					<Button type="submit" className="w-full">
+					{error && <Notice tone="danger">{error}</Notice>}
+					<Button disabled={busy} type="submit" className="w-full">
 						Lanjut dengan email <ArrowRight size={16} aria-hidden="true" />
 					</Button>
 					<p className="text-xs leading-relaxed text-muted">
-						Mode pratinjau. Form ini memakai kode demo dan tidak mengirim email.
+						Kami akan mengirim kode sekali pakai ke email lo.
 					</p>
 				</form>
 				<div className="mt-5 border-t border-border pt-4 text-sm text-muted">
@@ -80,46 +93,60 @@ export function SignIn({ next }: { next?: string }) {
 						Daftarkan venue
 					</Link>
 				</div>
-				{!next && (
-					<details className="mt-4 text-sm">
-						<summary className="cursor-pointer font-semibold text-primary">
-							Pratinjau dashboard
-						</summary>
-						<div className="mt-3 flex flex-wrap gap-2">
-							<ActionLink variant="neutral" href="/akun/booking">
-								Pemain
-							</ActionLink>
-							<ActionLink variant="neutral" href="/admin/rally-padel-kemang">
-								Venue
-							</ActionLink>
-							<ActionLink variant="neutral" href="/platform/venue">
-								Platform
-							</ActionLink>
-						</div>
-					</details>
-				)}
 			</Surface>
 		</main>
 	);
 }
 
 export function Verify({ next, view }: { next?: string; view?: string }) {
-	const router = useRouter();
-	const { state } = useDemo();
+	const [email, setEmail] = useState("");
+	const [busy, setBusy] = useState(false);
+	useEffect(() => {
+		try {
+			setEmail(sessionStorage.getItem("otp-email") ?? "");
+		} catch {}
+	}, []);
 	const [message, setMessage] = useState(
 		view === "kedaluwarsa"
 			? "Kode sudah kedaluwarsa. Minta kode baru untuk lanjut."
 			: "",
 	);
 	const [error, setError] = useState(view === "kedaluwarsa");
+	async function verify(code?: string) {
+		if (!email || busy) return;
+		setBusy(true);
+		setMessage("");
+		try {
+			const { auth } = createSupabaseBrowserClient();
+			if (!code) {
+				const { error } = await auth.signInWithOtp({ email });
+				if (error) throw error;
+				setMessage("Kode baru sudah dikirim.");
+				setError(false);
+			} else {
+				const { error } = await auth.verifyOtp({
+					email,
+					token: code,
+					type: "email",
+				});
+				if (error) throw error;
+				sessionStorage.removeItem("otp-email");
+				window.location.replace(safeNext(next) ?? "/akun/booking");
+			}
+		} catch {
+			setError(true);
+			setMessage(
+				code
+					? "Kode tidak valid atau sudah kedaluwarsa."
+					: "Tunggu sebentar sebelum meminta kode baru.",
+			);
+		} finally {
+			setBusy(false);
+		}
+	}
 	function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		if (new FormData(event.currentTarget).get("code") !== "123456") {
-			setError(true);
-			setMessage("Kode tidak cocok. Pakai kode demo 123456.");
-			return;
-		}
-		router.push(safeNext(next) ?? "/akun/booking");
+		void verify(String(new FormData(event.currentTarget).get("code")));
 	}
 	return (
 		<main className="site-width grid min-h-[68vh] place-items-center py-8">
@@ -131,26 +158,30 @@ export function Verify({ next, view }: { next?: string; view?: string }) {
 					title={
 						view === "undangan" ? "Terima undangan staf" : "Verifikasi email"
 					}
-					description={`Konfirmasi akun ${state.profile.email} untuk melanjutkan.`}
+					description={
+						email
+							? `Masukkan kode yang dikirim ke ${email}`
+							: "Mulai dari halaman masuk untuk meminta kode."
+					}
 				/>
 				<form onSubmit={submit} className="grid gap-4">
-					<Field label="Kode verifikasi" hint="Kode pratinjau: 123456">
+					<Field label="Kode verifikasi" hint="Cek juga folder spam.">
 						<input
 							className={inputClass}
-							maxLength={6}
+							maxLength={10}
 							minLength={6}
-							pattern="[0-9]{6}"
+							pattern="[0-9]{6,10}"
 							inputMode="numeric"
 							autoComplete="one-time-code"
 							name="code"
-							placeholder="6 digit"
+							placeholder="Kode email"
 							required
 						/>
 					</Field>
 					{message && (
 						<Notice tone={error ? "danger" : "success"}>{message}</Notice>
 					)}
-					<Button type="submit">
+					<Button type="submit" disabled={busy || !email}>
 						Verifikasi dan lanjut <ArrowRight size={16} aria-hidden="true" />
 					</Button>
 					<div className="flex flex-wrap justify-between gap-1 text-sm">
@@ -162,10 +193,8 @@ export function Verify({ next, view }: { next?: string; view?: string }) {
 						</Link>
 						<Button
 							variant="ghost"
-							onClick={() => {
-								setMessage("Kode pratinjau tersedia: 123456.");
-								setError(false);
-							}}
+							disabled={busy || !email}
+							onClick={() => verify()}
 						>
 							Kirim ulang
 						</Button>

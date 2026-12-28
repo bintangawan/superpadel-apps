@@ -1,6 +1,6 @@
-import { notFound } from "next/navigation";
+import { requireVenue } from "@/server/access";
 import type { ReactNode } from "react";
-import { demoSlug } from "@/features/demo/data";
+
 import { AdminShell } from "@/features/admin/shell";
 export default async function Layout({
 	children,
@@ -9,6 +9,11 @@ export default async function Layout({
 	children: ReactNode;
 	params: Promise<{ venueSlug: string }>;
 }) {
-	if ((await params).venueSlug !== demoSlug) notFound();
-	return <AdminShell>{children}</AdminShell>;
+	const { venueSlug } = await params;
+	const venue = await requireVenue(venueSlug);
+	return (
+		<AdminShell slug={venueSlug} name={venue.name}>
+			{children}
+		</AdminShell>
+	);
 }

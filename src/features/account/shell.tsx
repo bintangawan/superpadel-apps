@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { venueHref } from "@/features/demo/data";
-import { useDemo } from "@/features/demo/store";
+import { SignOut } from "./sign-out";
 import { Brand } from "@/ui/brand";
 import { ActionLink } from "@/ui/primitives";
 
@@ -16,9 +16,15 @@ const links = [
 	{ href: "/akun/pengingat", label: "Pengingat", icon: Bell },
 ];
 
-export function AccountShell({ children }: { children: ReactNode }) {
+export function AccountShell({
+	children,
+	name,
+}: {
+	children: ReactNode;
+	name: string;
+}) {
 	const path = usePathname();
-	const { state } = useDemo();
+
 	return (
 		<div className="min-h-dvh">
 			<header className="border-b border-border bg-surface">
@@ -37,8 +43,9 @@ export function AccountShell({ children }: { children: ReactNode }) {
 							aria-label="Buka profil"
 							className="grid size-10 shrink-0 place-items-center rounded-full bg-success-surface text-sm font-bold text-primary"
 						>
-							{state.profile.name.trim().slice(0, 2).toUpperCase() || "SP"}
+							{name.trim().slice(0, 2).toUpperCase() || "SP"}
 						</Link>
+						<SignOut />
 					</div>
 				</div>
 				<nav
