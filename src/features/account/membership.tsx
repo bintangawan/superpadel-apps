@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTRPC } from "@/app/providers";
 import { Card, Grid, Form, Input, val, Loading, stamp } from "@/ui/live";
-import { PageTitle, ActionLink, Empty, Notice } from "@/ui/primitives";
+import { Badge, PageTitle, ActionLink, Empty, Notice } from "@/ui/primitives";
 import { rupiah } from "@/lib/display";
 export function AccountPackages() {
 	const t = useTRPC(),
@@ -22,7 +22,12 @@ export function AccountPackages() {
 						<p>
 							{p.venue} · {p.status}
 						</p>
-						<strong>{p.minutes} menit</strong>
+						<div className="rounded-xl bg-success-surface p-4 text-primary">
+							<p className="text-xs font-semibold">Sisa waktu main</p>
+							<strong className="text-2xl tracking-tight">
+								{p.minutes} menit
+							</strong>
+						</div>
 						{p.ends && <p>Berakhir {p.ends}</p>}
 						<ActionLink href={`/akun/paket/${p.id}`}>Lihat detail</ActionLink>
 					</Card>
@@ -144,13 +149,27 @@ export function AccountReminders() {
 		<>
 			<PageTitle
 				title="Pengingat WhatsApp"
-				description="Atur persetujuan per venue. Pengiriman menunggu verifikasi nomor."
+				description="Atur persetujuan per venue. Pengingat otomatis belum tersedia selama pilot."
 			/>
 			{!q.data.length && <Empty title="Belum ada venue" />}
 			<Grid>
 				{q.data.map((v) => (
 					<Card key={v.slug} title={v.name}>
-						<p>{v.status}</p>
+						<Badge
+							tone={
+								v.status === "off"
+									? "neutral"
+									: v.status === "pending"
+										? "warning"
+										: "success"
+							}
+						>
+							{v.status === "off"
+								? "Nonaktif"
+								: v.status === "pending"
+									? "Menunggu verifikasi"
+									: "Aktif"}
+						</Badge>
 						{!v.phone && <Notice>Nomor venue belum terhubung.</Notice>}
 						{(v.phone || v.status !== "off") && (
 							<Form

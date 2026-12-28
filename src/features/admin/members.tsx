@@ -79,6 +79,24 @@ export function MemberDetail({ id }: { id: string }) {
 						</p>
 					)}
 					<p>{m.phone || "Belum ada nomor"}</p>
+					{m.status === "active" && m.ends && (
+						<details className="rounded-xl bg-canvas p-4 text-sm leading-relaxed">
+							<summary className="cursor-pointer font-bold text-primary">
+								Tinjau pesan pengingat
+							</summary>
+							<p className="my-3 select-text">
+								Halo {m.name}, paket {m.product} di {m.venue} berlaku hingga{" "}
+								{m.ends}. Sisa waktu main kamu {m.minutes} menit. Lihat pilihan
+								perpanjangan di{" "}
+								{typeof window === "undefined" ? "" : window.location.origin}
+								/venue/{m.slug}/paket
+							</p>
+							<Notice>
+								Draf manual. Pastikan nomor dan persetujuan pemain masih berlaku
+								sebelum menghubungi.
+							</Notice>
+						</details>
+					)}
 				</Card>
 				{m.status === "active" && (
 					<Card title="Koreksi saldo">

@@ -2,7 +2,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTRPC } from "@/app/providers";
 import { Card, Grid, Form, useSlug, stamp, Loading } from "@/ui/live";
-import { PageTitle, Empty, Notice, ActionLink } from "@/ui/primitives";
+import { Badge, PageTitle, Empty, Notice, ActionLink } from "@/ui/primitives";
 export function WhatsappPage() {
 	const t = useTRPC(),
 		slug = useSlug(),
@@ -23,7 +23,22 @@ export function WhatsappPage() {
 			/>
 			<Grid>
 				<Card title="Koneksi venue">
-					<p>{s.status === "offline" ? "Belum terhubung" : s.status}</p>
+					<Badge tone={s.status === "connected" ? "success" : "neutral"}>
+						{s.status === "offline" ? "Belum terhubung" : s.status}
+					</Badge>
+					{s.quota > 0 && (
+						<div>
+							<p className="mb-2 font-bold">
+								{Math.max(s.quota - s.used, 0)} percobaan tersisa
+							</p>
+							<progress
+								aria-label="Kuota terpakai"
+								className="occupancy-progress h-2 w-full"
+								max={s.quota}
+								value={s.used}
+							/>
+						</div>
+					)}
 					<p>
 						{s.month} · {s.used} / {s.quota} percobaan
 					</p>

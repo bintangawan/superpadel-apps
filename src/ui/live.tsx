@@ -128,7 +128,9 @@ export function Card({
 }) {
 	return (
 		<Surface className="grid min-w-0 content-start gap-4 break-words p-5 sm:p-6">
-			<h2 className="text-lg font-bold">{title}</h2>
+			<h2 className="border-b border-border pb-3 text-lg font-bold tracking-tight">
+				{title}
+			</h2>
 			{children}
 		</Surface>
 	);

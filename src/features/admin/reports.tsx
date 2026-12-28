@@ -26,6 +26,10 @@ export function ReportsPage() {
 		retry: false,
 	});
 	const rows = q.data ?? [];
+	const totals = new Map<string, number>();
+	for (const row of rows)
+		totals.set(row.court, (totals.get(row.court) ?? 0) + Number(row.minutes));
+	const utilization = [...totals].sort((a, b) => b[1] - a[1]);
 	const columns = [
 		"Tanggal",
 		"Lapangan",
@@ -106,8 +110,33 @@ export function ReportsPage() {
 							value={rupiah(rows.reduce((n, r) => n + r.paid, 0))}
 						/>
 					</div>
+					<Surface className="mb-5 p-5">
+						<h2 className="font-bold">Waktu main per lapangan</h2>
+						<p className="mt-1 mb-4 text-sm text-muted">
+							Urutan berdasarkan total jam reservasi pada periode yang dipilih.
+						</p>
+						<div className="grid gap-4">
+							{utilization.map(([court, minutes]) => (
+								<div key={court}>
+									<div className="flex flex-wrap justify-between gap-2 text-sm">
+										<span>{court}</span>
+										<strong>
+											{Math.floor(minutes / 60)} jam{" "}
+											{minutes % 60 > 0 && `${minutes % 60} menit`}
+										</strong>
+									</div>
+									<progress
+										className="occupancy-progress h-2 w-full"
+										aria-label={court}
+										max={utilization[0][1] || 1}
+										value={minutes}
+									/>
+								</div>
+							))}
+						</div>
+					</Surface>
 					<Surface className="overflow-x-auto p-4">
-						<table className="w-full text-left text-sm">
+						<table className="responsive-table w-full text-left text-sm">
 							<thead>
 								<tr>
 									{columns.map((c) => (
@@ -128,7 +157,11 @@ export function ReportsPage() {
 											rupiah(r.total),
 											rupiah(r.paid),
 										].map((value, i) => (
-											<td key={columns[i]} className="p-2">
+											<td
+												data-label={columns[i]}
+												key={columns[i]}
+												className="p-2"
+											>
 												{value}
 											</td>
 										))}

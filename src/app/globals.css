@@ -340,3 +340,12 @@ main :is(input, select, textarea):focus-visible {
 		padding: 0.85rem;
 	}
 }
+
+label:has(> input[type="radio"]:checked) {
+	border-color: var(--color-primary);
+	background: var(--color-success-surface);
+}
+input[type="radio"],
+input[type="checkbox"] {
+	accent-color: var(--color-primary);
+}

@@ -4,6 +4,8 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTRPC } from "@/app/providers";
 import { Card, Grid, Input, Form, val, Check, Loading, stamp } from "@/ui/live";
 import {
+	Metric,
+	Badge,
 	PageTitle,
 	ActionLink,
 	Field,
@@ -30,6 +32,23 @@ export function PlatformVenues() {
 				title="Venue"
 				description={`${q.data.length} venue terdaftar`}
 			/>
+			<div className="mb-6 grid gap-3 sm:grid-cols-3">
+				<Metric
+					label="Venue aktif"
+					value={q.data.filter((v) => v.status === "active").length}
+					detail={`${q.data.length} venue terdaftar`}
+				/>
+				<Metric
+					label="Lapangan"
+					value={q.data.reduce((sum, v) => sum + Number(v.courts), 0)}
+					detail="Di seluruh venue"
+				/>
+				<Metric
+					label="Perlu ditinjau"
+					value={q.data.filter((v) => v.status !== "active").length}
+					detail="Draf dan ditangguhkan"
+				/>
+			</div>
 			<div className="mb-5">
 				<Input
 					label="Cari venue atau pemilik"
@@ -41,11 +60,18 @@ export function PlatformVenues() {
 			<Grid>
 				{list.map((v) => (
 					<Card key={v.id} title={v.name}>
+						<Badge tone={v.status === "active" ? "success" : "warning"}>
+							{v.status === "active"
+								? "Aktif"
+								: v.status === "draft"
+									? "Draf"
+									: "Ditangguhkan"}
+						</Badge>
 						<p>
 							{v.owner || "Pemilik belum ditentukan"} · {v.address}
 						</p>
 						<p>
-							{v.courts} lapangan · {v.status} · {v.plan ?? "Tanpa paket aktif"}
+							{v.courts} lapangan · {v.plan ?? "Tanpa paket aktif"}
 						</p>
 						<ActionLink href={`/platform/venue/${v.id}`}>
 							Detail venue
@@ -122,7 +148,28 @@ export function Reconciliation({ venue }: { venue?: string }) {
 	const rows = q.data.orders.filter((o) => !venue || o.slug === venue);
 	return (
 		<>
-			<PageTitle title="Rekonsiliasi" />
+			<PageTitle
+				title="Rekonsiliasi"
+				description="Periksa nominal dan referensi transfer sebelum mengonfirmasi pembayaran."
+			/>
+			<div className="mb-6 grid gap-3 sm:grid-cols-3">
+				<Metric
+					label="Nilai menunggu verifikasi"
+					value={rupiah(
+						rows
+							.filter((o) => o.status === "pending")
+							.reduce((sum, o) => sum + o.amount, 0),
+					)}
+				/>
+				<Metric
+					label="Invoice tertunda"
+					value={rows.filter((o) => o.status === "pending").length}
+				/>
+				<Metric
+					label="Kasus terbuka di platform"
+					value={q.data.cases.filter((c) => c.status !== "resolved").length}
+				/>
+			</div>
 			<Grid>
 				<Card title="Invoice langganan">
 					{!rows.length && <Empty title="Belum ada invoice" />}
