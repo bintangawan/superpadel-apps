@@ -349,3 +349,44 @@ input[type="radio"],
 input[type="checkbox"] {
 	accent-color: var(--color-primary);
 }
+
+/* Native scrollbars follow the theme, including horizontal calendar panels. */
+@media (forced-colors: none) {
+	* {
+		scrollbar-width: thin;
+		scrollbar-color: #548574 transparent;
+	}
+	.dashboard-nav {
+		scrollbar-color: #85b69e transparent;
+	}
+	@supports selector(::-webkit-scrollbar) {
+		* {
+			scrollbar-width: auto;
+			scrollbar-color: auto;
+		}
+		.dashboard-nav {
+			scrollbar-color: auto;
+		}
+		::-webkit-scrollbar {
+			width: 6px;
+			height: 6px;
+		}
+		::-webkit-scrollbar-track,
+		::-webkit-scrollbar-corner {
+			background: transparent;
+		}
+		::-webkit-scrollbar-thumb {
+			background-color: #548574;
+			border-radius: 999px;
+		}
+		::-webkit-scrollbar-thumb:hover {
+			background-color: var(--color-primary);
+		}
+		.dashboard-nav::-webkit-scrollbar-thumb {
+			background-color: #85b69e;
+		}
+		.dashboard-nav::-webkit-scrollbar-thumb:hover {
+			background-color: var(--color-lime);
+		}
+	}
+}
