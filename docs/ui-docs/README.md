@@ -11,10 +11,16 @@ Lihat [seluruh 38 rute beserta role dan prosedur terkait](routes.md).
 ## Pendaftaran pemain
 
 1. Buka **Daftar** di header desktop, **Daftar pemain** di menu seluler atau **Daftar sekarang** dari halaman masuk. Saat datang dari checkout, gunakan tautan di formulir untuk mempertahankan tujuan.
-2. Isi nama lengkap, email, WhatsApp Indonesia, kata sandi dan konfirmasi. Kata sandi harus sama persis dan sepanjang 8–128 karakter. Tombol mata mengatur visibilitas masing-masing kolom.
+2. Semua kolom bertanda bintang wajib diisi. Pesan kesalahan muncul di bawah kolom yang perlu diperbaiki. Isi nama lengkap, email, WhatsApp Indonesia, kata sandi dan konfirmasi. Kata sandi harus sama persis dan sepanjang 8–128 karakter. Tombol mata mengatur visibilitas masing-masing kolom.
 3. Saat konfirmasi email aktif, gunakan kode dari email di tab yang sama. Gunakan **Kirim ulang** bila diperlukan. Jika konfirmasi otomatis aktif dan Supabase memberi sesi, aplikasi langsung membuka tujuan.
 4. Cek nama dan nomor di **Profil**. Nomor disimpan dengan awalan +62. Pengisian nomor tidak mengaktifkan persetujuan pengingat.
 5. Untuk akun lama yang memakai OTP, pilih **Masuk dengan kode email**. Login OTP tidak membuat akun baru. Hak admin platform ditetapkan manual. Pendaftaran pemain tidak memberi hak tim venue.
+
+## Tampilan publik dan dashboard
+
+Tema memakai latar krem, kontrol teal dan aksen aprikot. Warna bersama ada di [globals.css](../../src/app/globals.css). [Footer publik](../../src/features/public/footer.tsx) menampilkan logo SuperPadel, tautan pencarian, booking pemain, cara kerja dan tombol kembali ke atas. Foto dekoratif lapangan saat senja dimuat secara lazy dari [dusk.webp](../../public/dusk.webp). Foto ini merupakan ilustrasi promosi buatan AI. Data dan foto venue tetap mengikuti katalog.
+
+Saat menguji formulir, tekan **Buat akun** dengan semua input kosong. Kelima kolom harus ditandai, fokus berpindah ke nama, dan belum ada request pendaftaran. Periksa juga tautan footer dengan keyboard dan tombol kembali ke atas pada layar kecil.
 
 Scrollbar mengikuti tema hijau dengan lebar dan tinggi 6 piksel pada browser yang mendukung pseudo-elemen WebKit. Browser lain memakai mode thin bila tersedia. Pengaturan kontras paksa mengikuti sistem.
 

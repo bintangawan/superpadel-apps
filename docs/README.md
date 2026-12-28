@@ -27,7 +27,7 @@ Lihat [kontrak API](api-docs/README.md) dan [alur UI](ui-docs/README.md). Tagiha
 ## Hasil verifikasi 28 Desember 2026
 
 - TypeScript, Biome, Drizzle Kit dan production build berhasil. Mesin uji menggunakan Node 26.12.1. Target proyek tetap Node 24.
-- Enam tes unit dan integrasi lulus dengan PostgreSQL lokal, termasuk dua permintaan serentak, harga berubah, kepemilikan, kedaluwarsa hold, rollback, DP, pelunasan dan lepas blokir, serta dua booking bersamaan yang mencoba memakai saldo paket yang sama.
+- Tujuh tes unit dan integrasi lulus dengan PostgreSQL lokal, termasuk dua permintaan serentak, harga berubah, kepemilikan, kedaluwarsa hold, rollback, DP, pelunasan dan lepas blokir, serta dua booking bersamaan yang mencoba memakai saldo paket yang sama.
 - Playwright berhasil memuat 38 rute dengan PostgreSQL lokal dan simulator Auth. Alur yang lulus mencakup registrasi pemain, validasi profil tanpa akses admin, pengiriman ulang kode simulasi, login password, checkout, aktivasi dan pemakaian paket, penolakan pendaftaran venue mandiri dan pembuatan tagihan oleh pemilik yang ditetapkan manual, booking manual staf sampai lunas, pembatalan dan logout.
 - Postman lulus 11 dari 11 pemeriksaan ke Next.js dev dengan Supabase asli. Endpoint pengaturan Supabase mengonfirmasi provider email aktif. Pengiriman OTP nyata dan hak akses akun nyata masih memerlukan verifikasi terpisah.
 
@@ -46,7 +46,7 @@ Pengujian terisolasi memeriksa 38 rute pada tiga lebar layar tanpa overflow hori
 
 ## Riwayat perubahan berdasarkan pekerjaan
 
-Gunakan `git show --stat <hash>` untuk melihat cakupan sebuah commit. Tabel ini mencatat implementasi hingga registrasi pemain pada 28 Desember 2026.
+Gunakan `git show --stat <hash>` untuk melihat cakupan sebuah commit. Tabel ini mencatat implementasi hingga pembaruan tema dan footer pada 28 Desember 2026.
 
 | Pekerjaan | Commit | Hasil |
 | --- | --- | --- |
@@ -63,6 +63,8 @@ Gunakan `git show --stat <hash>` untuk melihat cakupan sebuah commit. Tabel ini 
 | Audit performa | fc06238 | Skrip pengukuran dan hasil awal |
 | Registrasi pemain | 7345a81, 6816893, 1bad609 | Validasi server, profil pemain, login password, verifikasi email dan tes browser |
 | Scrollbar | 3f01548 | Warna dan ukuran scrollbar mengikuti tema |
+| Akses pemilik | 9fe6cc2, 01066dd, 6bd2932 | Penutupan pendaftaran venue mandiri dan uji akses manual |
+| Formulir dan tema | afcdde3, c0f0539 | Validasi lima kolom, warna bersama dan footer responsif |
 
 ### Konvensi commit
 
