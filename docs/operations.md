@@ -45,7 +45,15 @@ Hanya pada proyek pilot, jalankan `npm run db:seed`. [Seeder](../scripts/seed-ve
 | Court 1 Indoor | 07.00–23.00 | Rp180.000/jam | Rp220.000/jam |
 | Court 2 Outdoor | 07.00–22.00 | Rp140.000/jam | Rp180.000/jam |
 
-Rally Padel Kemang dibuat aktif dengan pembayaran di venue dan trial 30 hari. Menjalankan seed kembali tidak memperpanjang trial. Seeder tidak membuat akun, pemilik atau admin platform. Untuk mencoba sebagai pemilik, gunakan pendaftaran venue lewat `/daftar-venue`. Untuk mengelola venue contoh, pengelola database perlu memeriksa identitas dan keanggotaan awal secara terpisah. Setelah ada pemilik, gunakan undangan staf dari UI.
+Rally Padel Kemang dibuat aktif dengan pembayaran di venue dan trial 30 hari. Menjalankan seed kembali tidak memperpanjang trial. Seeder tidak membuat akun, pemilik atau admin platform.
+### Akses pemilik secara manual
+
+Pendaftaran venue mandiri ditutup. Pembuatan akun pemain tidak memberi akses pengelola.
+
+1. Pemilik membuat akun pemain dan memverifikasi email. Minta pemilik membuka profil agar baris di `app.profiles` tersedia.
+2. Pengelola database yang berwenang memverifikasi identitas dan hak pengelolaan venue. Cocokkan UUID Supabase Auth dengan profil. Periksa slug dan pemilik yang sudah terdaftar untuk menghindari duplikasi.
+3. Untuk venue baru, buat baris `app.venues` berstatus `draft` dengan nama, slug unik, alamat dan zona waktu. Hubungkan UUID venue dan pengguna di `app.venue_members` dengan role `owner` dalam transaksi yang sama. Untuk venue yang sudah ada gunakan ID yang telah diverifikasi. Tidak perlu mengubah hak admin platform.
+4. Pemilik membuka profil, memilih venue, lalu membuat invoice dari menu Langganan. Setelah pembayaran diverifikasi, periksa lapangan, jam dan tarif sebelum publikasi. Pemilik tetap dapat mengundang staf lewat UI.
 
 ## Pemeriksaan sebelum rilis
 

@@ -94,7 +94,7 @@ Semua nama berikut memakai prefiks /api/trpc/. Getter adalah query GET. Aksi tul
 | community | me, mine, ledger, preferences | save, consent, accept | Pemain terverifikasi. Ledger dibatasi ke periode sendiri |
 | community | members | adjust | Staf atau owner sesuai slug. Koreksi membutuhkan alasan, delta menit dan key UUID |
 | community | team | invite, revoke | Owner. Token sekali pakai terikat email dan berlaku 48 jam |
-| commerce | order | register, buy | Akun terverifikasi. Tagihan hanya terlihat oleh pembeli atau pemilik terkait |
+| commerce | order | buy | Akun terverifikasi. Tagihan hanya terlihat oleh pembeli atau pemilik terkait |
 | commerce | billing | subscribe, confirmMembership | Owner sesuai slug |
 | commerce | — | confirmInvoice | Admin platform |
 | management | report, payments, whatsapp | pause | Owner. Rentang laporan menggunakan from dan to menurut zona venue |
@@ -102,7 +102,7 @@ Semua nama berikut memakai prefiks /api/trpc/. Getter adalah query GET. Aksi tul
 | venueCalendar | schedule | — | Staf dan owner, termasuk kalender venue draf |
 | booking | eligible | createCheckout | Pemain. Gunakan pilihan jadwal untuk mengambil periode kredit yang cocok |
 
-Harga paket berasal dari app.plans atau app.membership_products. Server memeriksa expectedAmount, menyimpan snapshot ketentuan di orders.terms dan menunggu verifikasi manual. Pendaftaran membuat venue draf beserta kepemilikan dan invoice. Verifikasi invoice mengaktifkan periode langganan. Verifikasi pembelian paket memberi kredit tepat sekali. Perpanjangan dimulai setelah periode yang sudah dibayar. Ketika instruksi transfer belum diisi, halaman tagihan meminta pelanggan menghubungi pengelola.
+Harga paket berasal dari app.plans atau app.membership_products. Server memeriksa expectedAmount, menyimpan snapshot ketentuan di orders.terms dan menunggu verifikasi manual. Hanya pemilik yang sudah ditetapkan dapat membuat invoice langganan melalui commerce.subscribe. Verifikasi invoice mengaktifkan periode langganan. Verifikasi pembelian paket memberi kredit tepat sekali. Perpanjangan dimulai setelah periode yang sudah dibayar. Ketika instruksi transfer belum diisi, halaman tagihan meminta pelanggan menghubungi pengelola.
 
 Untuk membayar sewa dengan saldo, kirim method **credit** dan membershipId dari booking.eligible. Transaksi mengunci periode, memeriksa venue, pemilik, jam mulai dan selesai, serta sisa menit. Kredit dipotong di ledger tanpa menambah kas. Pembatalan sesuai kebijakan mengembalikan menit ke periode asal. Pindah jadwal untuk transaksi kredit dilakukan dengan membatalkan lalu memesan ulang. Perubahan reservasi dengan pembayaran uang masih dibatasi.
 
@@ -112,14 +112,13 @@ Untuk membayar sewa dengan saldo, kirim method **credit** dan membershipId dari 
 | --- | --- | --- |
 | booking.createCheckout | Pilihan sewa, expectedAmount, key, method dan membershipId untuk kredit | Objek berisi id booking |
 | commerce.buy | productId, expectedAmount, key | UUID order paket |
-| commerce.register | slug, name, address, timezone, plan, yearly, expectedAmount, key | UUID order langganan pertama |
 | commerce.subscribe | slug, plan, yearly, expectedAmount, key | UUID order langganan |
 | commerce.confirmMembership | slug dan id order paket | UUID order terverifikasi |
 | commerce.confirmInvoice | id order langganan | UUID order terverifikasi |
 
 Gunakan bilangan bulat rupiah untuk nominal dan boolean untuk `yearly`. Ambil harga produk dari `catalog.packages` dan harga langganan dari `catalog.directory`. Gunakan ID booking untuk `booking.detail`, ID order untuk `commerce.order` dan ID periode keanggotaan untuk `community.ledger`. ID produk hanya menunjuk produk di katalog.
 
-Saat koneksi putus setelah pendaftaran, periksa `community.me` dan `commerce.billing` sebelum membuat ulang venue. Pendaftaran ulang dengan slug yang sudah tersimpan dapat menghasilkan 409. Untuk pembayaran, cocokkan dana, nominal dan referensi sebelum konfirmasi. Order yang sudah paid tidak memberikan kredit kedua saat diverifikasi ulang.
+Prosedur lama `commerce.register` telah dihapus dan mengembalikan 404. Jika koneksi putus saat membuat invoice, periksa `commerce.billing` sebelum mencoba lagi. Untuk pembayaran, cocokkan dana, nominal dan referensi sebelum konfirmasi. Order yang sudah paid tidak memberikan kredit kedua saat diverifikasi ulang.
 
 Lihat [peta UI](../ui-docs/routes.md) untuk menemukan halaman yang memakai suatu prosedur.
 

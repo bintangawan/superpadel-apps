@@ -6,7 +6,7 @@
 2. Aktifkan provider email dan izin pendaftaran bila dibutuhkan. Di Authentication → Email Templates sertakan `{{ .Token }}` di Magic Link dan Confirm signup. Atur Site URL sesuai origin. Login kode memakai tab yang sama. Periksa konfigurasi SMTP dan batas pengiriman sebelum rilis.
 3. Pemain baru membuka /daftar dan memverifikasi email. Pengguna lama membuka /masuk dengan kata sandi atau kode email. Profil dibuat ketika halaman privat pertama dibuka. Untuk venue yang sudah memiliki pemilik, buka halaman Staf dan buat tautan undangan. Lihat [panduan akses awal](../operations.md#venue-contoh-dan-akses-awal) untuk venue hasil seed.
 
-Lihat [seluruh 39 rute beserta role dan prosedur terkait](routes.md).
+Lihat [seluruh 38 rute beserta role dan prosedur terkait](routes.md).
 
 ## Pendaftaran pemain
 
@@ -37,7 +37,7 @@ Scrollbar mengikuti tema hijau dengan lebar dan tinggi 6 piksel pada browser yan
 ## Halaman operasional
 
 - /venue menampilkan direktori publik dari katalog. Sampul, deskripsi, nomor, fasilitas, aturan, harga dan jadwal berasal dari PostgreSQL. Pilihan venue di landing mengikuti direktori. Harga Basic dan Pro mengikuti tabel plans.
-- /daftar-venue memerlukan login. Lengkapi alamat halaman unik, zona waktu, paket dan siklus. Invoice masuk ke rekonsiliasi platform. Setelah pembayaran dan konfigurasi lapangan, publikasikan venue melalui Pengaturan. Pemilik membuka panel dari /akun/profil.
+- Pendaftaran venue mandiri ditutup. Setelah tim operasional menyiapkan venue dan pemilik secara manual, buka Profil → Akses saya → Langganan untuk membuat invoice. Setelah verifikasi platform dan konfigurasi lapangan, pemilik dapat menerbitkan venue dari Pengaturan.
 - Panel venue menyediakan edit profil dan metode bayar, jam buka, tarif, paket, staf, anggota, laporan CSV, riwayat pembayaran, tagihan dan status WhatsApp. Jam operasional disimpan per hari terpilih dengan satu rentang yang sama dari form. Dashboard dan kalender mengikuti zona venue.
 - Bagikan tautan undangan staf secara pribadi. Penerima harus masuk dengan email yang diundang dan menekan Terima undangan di profil. Email undangan tidak dikirim otomatis.
 - /venue/[slug]/paket membuka pembelian paket. Di Pembayaran, owner memeriksa dana sebelum mengaktifkan kredit. /akun/paket membaca periode dan ledger. Checkout sewa menampilkan saldo yang memenuhi syarat, jumlah menit yang dipakai dan sisa kredit.

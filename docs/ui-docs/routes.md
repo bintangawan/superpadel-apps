@@ -1,6 +1,6 @@
 # Peta halaman dan akses
 
-Daftar ini mengikuti 39 berkas `page.tsx` dalam [App Router](../../src/app). Nama dalam kurung siku merupakan parameter URL. Kolom terakhir menunjukkan sumber utama atau aksi yang tersedia. Lihat [kontrak API](../api-docs/README.md) untuk metode, input dan batas akses.
+Daftar ini mengikuti 38 berkas `page.tsx` dalam [App Router](../../src/app). Nama dalam kurung siku merupakan parameter URL. Kolom terakhir menunjukkan sumber utama atau aksi yang tersedia. Lihat [kontrak API](../api-docs/README.md) untuk metode, input dan batas akses.
 
 **Pemain** berarti akun dengan email terverifikasi. **Tim** mencakup staf dan pemilik venue yang bersangkutan. **Platform** memerlukan hak admin platform. Peran platform tidak otomatis memberi keanggotaan tim venue. Halaman checkout memeriksa identitas, lalu server memeriksa hak atas transaksi.
 
@@ -15,7 +15,6 @@ Daftar ini mengikuti 39 berkas `page.tsx` dalam [App Router](../../src/app). Nam
 | `/masuk` | Publik | Masuk dengan kata sandi atau kode email | Supabase signInWithPassword, signInWithOtp |
 | `/verifikasi` | Publik | Konfirmasi kode dan lanjutkan tujuan | Supabase verifyOtp |
 | `/akses` | Publik | Sesi berakhir atau akses ditolak | Halaman informasi |
-| `/daftar-venue` | Pemain | Buat draf venue, kepemilikan dan invoice | `commerce.register` |
 | `/checkout/[draftId]` | Pemain atau pemilik | Sewa, beli paket atau perpanjang langganan | `booking.eligible`, `booking.createCheckout`, `commerce.buy`, `commerce.subscribe` |
 | `/checkout/[draftId]/status` | Pihak terkait | Bukti sewa atau status invoice | `booking.detail`, `commerce.order` |
 | `/akun` | Pemain | Alihkan ke daftar booking | Redirect |
@@ -50,5 +49,5 @@ Daftar ini mengikuti 39 berkas `page.tsx` dalam [App Router](../../src/app). Nam
 
 - **Sewa** — beranda meneruskan `tanggal` dan `durasi` ke jadwal venue. Pilih slot lalu lanjut ke `/checkout/sewa`. Selesai checkout, status dibuka dengan parameter `booking`.
 - **Paket pemain** — pilih produk di halaman paket venue. Checkout `paket` memakai parameter `venue` dan `produk`. Pemilik memeriksa transfer di halaman pembayaran sebelum kredit aktif.
-- **Langganan venue** — pendaftaran atau checkout `langganan` menghasilkan invoice. Admin platform melakukan verifikasi di rekonsiliasi. Status paket dan langganan memakai parameter `order`.
+- **Langganan venue** — checkout khusus pemilik `langganan` menghasilkan invoice. Admin platform melakukan verifikasi di rekonsiliasi. Status paket dan langganan memakai parameter `order`.
 - **Undangan** — pemilik membuat tautan pada halaman staf. Penerima masuk dengan email yang diundang dan menerima lewat profil. Tautan berlaku sekali selama 48 jam. Jangan menyertakan token dalam laporan masalah atau tangkapan layar.
