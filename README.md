@@ -32,7 +32,7 @@ Gunakan satu proyek per environment. Ikuti [petunjuk koneksi Supabase](https://s
 
 Salin `.env.example` ke `.env` jika belum ada. Isi URL proyek dan publishable key dari dashboard Supabase, lalu jalankan ulang server dev. Untuk deployment, isi variabel publik sebelum menjalankan `npm run build`. Aktifkan konfirmasi email di konfigurasi Auth untuk alur login pemain. Simpan kredensial privat di variabel server tanpa awalan `NEXT_PUBLIC_`.
 
-Proxy Next.js menangani penyegaran cookie pada area privat. Prosedur tRPC yang memerlukan login memakai `protectedProcedure` untuk memverifikasi akun dan email. Otorisasi venue dan data tetap diterapkan di use case masing-masing saat fitur ditambahkan.
+Proxy Next.js menangani penyegaran cookie pada area privat. Prosedur tRPC yang memerlukan login memakai `protectedProcedure` untuk memverifikasi akun dan email. Prosedur reservasi memeriksa pemilik booking atau keanggotaan venue pada server.
 
 ## Database
 
@@ -59,8 +59,10 @@ npm run db:migrate
 
 Migrasi 0001 membuat 30 tabel. Migrasi 0002 menghubungkan profil ke Supabase Auth dan mencegah alokasi aktif bertumpuk. Semua klaim slot harus membuat alokasi pada transaksi yang sama dengan booking. Lepas hold kedaluwarsa dengan mengisi `released_at` sebelum mengklaim slot baru. FK profil tidak otomatis membuat profil saat signup.
 
-Route tRPC menyuntikkan pembaca identitas Supabase ke context. Logika ketersediaan demo terpisah dari React dan bisa diuji dengan `node --test scripts/availability.test.mjs`. Hanya prosedur health yang sudah tersedia. Otorisasi per venue, transaksi booking, integrasi pembayaran, Storage, Cron dan worker masih perlu implementasi sebelum memakai data nyata.
+Migrasi 0003 menambahkan kebijakan pembayaran, perubahan jadwal, periode uji dan tipe lapangan. Jalankan `npm run db:seed` hanya untuk venue contoh pada proyek pilot. tRPC melayani jadwal publik, checkout, daftar dan detail pemain, perubahan jadwal, pembatalan, kalender staf, blokir, DP dan pelunasan. Lihat [rincian API dan batas fitur](docs/api-docs/README.md).
 
 ## Login dan pengujian
+
+Jalankan `npm test` dengan TEST_DATABASE_URL lokal untuk mengaktifkan uji integrasi PostgreSQL. Ikuti [panduan pengujian browser](docs/ui-docs/README.md) untuk menjalankan `npm run test:ui` dalam lingkungan terpisah.
 
 Aktifkan provider email Supabase. Sertakan `{{ .Token }}` dalam template Magic Link dan Confirm signup agar pengguna menerima kode OTP. Gunakan tab yang sama selama verifikasi. Lihat [panduan UI](docs/ui-docs/README.md) dan [kontrak API](docs/api-docs/README.md).
