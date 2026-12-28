@@ -62,13 +62,18 @@ export async function availability(db: DB | Tx, input: z.infer<typeof search>) {
 		name: string;
 		timezone: string;
 		address: string | null;
+		description: string | null;
+		facilities: string | null;
+		rules: string | null;
+		cover: string | null;
+		phone: string | null;
 		active: boolean;
 		pay: boolean;
 		transfer: boolean;
 		cutoff: number;
 		today: string;
 	}>(sql`
- select id,name,timezone,address,pay_at_venue as pay,change_cutoff_hours as cutoff,
+ select id,name,timezone,address,description,facilities,rules,cover,phone,pay_at_venue as pay,change_cutoff_hours as cutoff,
  nullif(trim(transfer_instructions),'') is not null as transfer,
  to_char(now() at time zone timezone,'YYYY-MM-DD') as today,
  coalesce(trial_ends_at>now(),false) or exists(select 1 from app.entitlements e where e.venue_id=v.id and now()>=e.starts_at and now()<e.ends_at) as active
@@ -78,11 +83,12 @@ export async function availability(db: DB | Tx, input: z.infer<typeof search>) {
 		id: string;
 		name: string;
 		type: string;
+		image: string | null;
 		base: number;
 		rules: Rate[];
 		slots: { start: number; epoch: number; status: string }[];
 	}>(sql`
- select c.id,c.name,c.type,c.base_rate_idr as base,
+ select c.id,c.name,c.type,c.image,c.base_rate_idr as base,
  coalesce((select json_agg(json_build_object('rule',rule,'amount',amount_idr)) from app.rate_rules where court_id=c.id),'[]') as rules,
  coalesce((select json_agg(json_build_object('start',h,'epoch',extract(epoch from t)*1000,'status',
  case when t<=clock_timestamp() then 'Lewat' else coalesce((

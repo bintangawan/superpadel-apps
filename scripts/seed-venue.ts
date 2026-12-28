@@ -1,4 +1,4 @@
-import {loadEnvConfig} from "@next/env";
+import { loadEnvConfig } from "@next/env";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { courts, hours, rates, venues } from "../src/server/db/schema";
@@ -15,6 +15,12 @@ async function seed() {
 					name: "Rally Padel Kemang",
 					slug: "rally-padel-kemang",
 					address: "Kemang, Jakarta Selatan",
+					cover: "/courts/indoor.webp",
+					description:
+						"Lapangan indoor dan outdoor untuk sesi santai, latihan, dan pertandingan bareng teman.",
+					rules:
+						"Datang 15 menit sebelum sesi. Gunakan sepatu olahraga dengan sol bersih.",
+					facilities: "Ruang ganti, parkir, sewa raket",
 					status: "active",
 					payAtVenue: true,
 					trialEndsAt: new Date(Date.now() + 30 * 86400000),
@@ -29,26 +35,28 @@ async function seed() {
 				const baseRate = i ? 140000 : 180000;
 				const [c] = await tx
 					.insert(courts)
-					.values({ venueId: v.id, type, name: `Court ${i + 1}`, baseRate })
+					.values({
+						venueId: v.id,
+						type,
+						image: i ? "/courts/outdoor.webp" : "/courts/indoor.webp",
+						name: `Court ${i + 1}`,
+						baseRate,
+					})
 					.returning();
 				const ids = { venueId: v.id, courtId: c.id };
-				await tx
-					.insert(hours)
-					.values(
-						Array.from({ length: 7 }, (_, weekday) => ({
-							...ids,
-							weekday,
-							opens: 420,
-							closes: i ? 1320 : 1380,
-						})),
-					);
-				await tx
-					.insert(rates)
-					.values({
+				await tx.insert(hours).values(
+					Array.from({ length: 7 }, (_, weekday) => ({
 						...ids,
-						rule: { from: 17, to: 24 },
-						amount: baseRate + 40000,
-					});
+						weekday,
+						opens: 420,
+						closes: i ? 1320 : 1380,
+					})),
+				);
+				await tx.insert(rates).values({
+					...ids,
+					rule: { from: 17, to: 24 },
+					amount: baseRate + 40000,
+				});
 			}
 			console.log("Rally Padel Kemang dan dua lapangan dibuat.");
 		});

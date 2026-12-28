@@ -44,6 +44,11 @@ export const venues = table("venues", {
 	name: text("name").notNull(),
 	timezone: text("timezone").notNull().default("Asia/Jakarta"),
 	address: text("address"),
+	description: text("description"),
+	facilities: text("facilities"),
+	rules: text("rules"),
+	phone: text("phone"),
+	cover: text("cover"),
 	trialEndsAt: time("trial_ends_at"),
 	payAtVenue: boolean("pay_at_venue").notNull().default(false),
 	transferInstructions: text("transfer_instructions"),
@@ -83,6 +88,7 @@ export const courts = table(
 		...tenant(),
 		name: text("name").notNull(),
 		active: boolean("active").default(true).notNull(),
+		image: text("image"),
 		type: text("type").default("Indoor").notNull(),
 		baseRate: integer("base_rate_idr").notNull(),
 	},
@@ -196,6 +202,7 @@ export const products = table(
 	{
 		...tenant(),
 		name: text("name").notNull(),
+		active: boolean("active").notNull().default(true),
 		minutes: integer("minutes").notNull(),
 		validDays: integer("valid_days").notNull(),
 		amount: amount(),
@@ -215,6 +222,7 @@ export const orders = table(
 		...tenant(),
 		kind: text("kind").notNull(),
 		bookingId: uuid("booking_id"),
+		terms: jsonb("terms"),
 		productId: uuid("product_id"),
 		playerId: uuid("player_id").references(() => profiles.id),
 		amount: amount(),
@@ -354,6 +362,7 @@ export const consents = table(
 		status: status(),
 		tokenHash: text("token_hash").unique(),
 		expiresAt: time("expires_at"),
+		phone: text("phone"),
 		verifiedAt: time("verified_at"),
 	},
 	(t) => [unique().on(t.venueId, t.playerId)],
@@ -438,6 +447,25 @@ export const files = table(
 		check(
 			"file_visibility",
 			sql`${t.kind}='photo' or (${t.kind}='export' and not ${t.published})`,
+		),
+	],
+);
+
+export const plans = table(
+	"plans",
+	{
+		name: text("name").primaryKey(),
+		monthly: integer("monthly").notNull(),
+		yearly: integer("yearly").notNull(),
+		description: text("description").notNull(),
+		features: text("features").array().notNull(),
+		quota: integer("quota").notNull(),
+		instructions: text("instructions"),
+	},
+	(t) => [
+		check(
+			"plan_terms",
+			sql`${t.monthly}>0 and ${t.yearly}>0 and ${t.quota} between 0 and 100`,
 		),
 	],
 );

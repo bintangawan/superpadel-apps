@@ -17,6 +17,7 @@ type Item = {
 	venue: string;
 	slug: string;
 	court: string;
+	image: string | null;
 	courtId: string;
 	date: string;
 	start: number;
@@ -40,7 +41,7 @@ export async function records(
 	id?: string,
 ) {
 	const rows =
-		await db.execute<Item>(sql`select b.id,b.code,v.name as venue,v.slug,c.name as court,c.id as "courtId",
+		await db.execute<Item>(sql`select b.id,b.code,v.name as venue,v.slug,c.name as court,c.image,c.id as "courtId",
  to_char(b.starts_at at time zone (b.snapshot->>'timezone'),'YYYY-MM-DD') as date,
  extract(hour from b.starts_at at time zone (b.snapshot->>'timezone'))::int as start,
  (extract(epoch from b.ends_at-b.starts_at)/3600)::int as duration,

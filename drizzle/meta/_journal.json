@@ -29,6 +29,13 @@
       "when": 1798450327350,
       "tag": "0003_booking_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798451578085,
+      "tag": "0004_live_catalog",
+      "breakpoints": true
     }
   ]
 }

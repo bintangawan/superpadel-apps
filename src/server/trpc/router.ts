@@ -1,3 +1,4 @@
+import { catalog } from "./catalog";
 import { listBlocks } from "../booking/read";
 import { unblock } from "../booking/write";
 import { z } from "zod";
@@ -27,6 +28,7 @@ const calendar = z.object({
 	id: z.uuid().optional(),
 });
 export const appRouter = createTRPCRouter({
+	catalog,
 	health: publicProcedure
 		.output(z.object({ status: z.literal("ok") }))
 		.query(() => ({ status: "ok" as const })),
