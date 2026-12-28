@@ -99,6 +99,114 @@
           }
         }
       ]
+    },
+    {
+      "name": "catalog.directory 200",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/trpc/catalog.directory"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"catalog.directory 200\",()=>{pm.response.to.have.status(200);const body=pm.response.json();pm.expect(body.result.data).to.be.an(\"object\");pm.expect(JSON.stringify(body.result.data)).not.to.match(/instructions|tokenHash|sessionRef/);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "catalog.packages 200",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/trpc/catalog.packages?input=%7B%22slug%22%3A%22rally-padel-kemang%22%7D"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"catalog.packages 200\",()=>{pm.response.to.have.status(200);const body=pm.response.json();pm.expect(body.result.data).to.be.an(\"object\");pm.expect(JSON.stringify(body.result.data)).not.to.match(/instructions|tokenHash|sessionRef/);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "catalog.inventory 401",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/trpc/catalog.inventory?input=%7B%22slug%22%3A%22rally-padel-kemang%22%7D"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"catalog.inventory 401\",()=>{pm.response.to.have.status(401);const body=pm.response.json();pm.expect(body.error.data.code).to.eql(\"UNAUTHORIZED\");});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "management.audit 401",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/trpc/management.audit"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"management.audit 401\",()=>{pm.response.to.have.status(401);const body=pm.response.json();pm.expect(body.error.data.code).to.eql(\"UNAUTHORIZED\");});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "community.me 401",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/trpc/community.me"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"community.me 401\",()=>{pm.response.to.have.status(401);const body=pm.response.json();pm.expect(body.error.data.code).to.eql(\"UNAUTHORIZED\");});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "commerce.billing 401",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/trpc/commerce.billing?input=%7B%22slug%22%3A%22rally-padel-kemang%22%7D"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"commerce.billing 401\",()=>{pm.response.to.have.status(401);const body=pm.response.json();pm.expect(body.error.data.code).to.eql(\"UNAUTHORIZED\");});"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

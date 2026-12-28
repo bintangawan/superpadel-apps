@@ -27,7 +27,18 @@ on conflict (venue_id, user_id) do nothing;
 | /admin/[venueSlug]/kalender | Kalender harian atau mingguan, booking manual, DP, blokir dan lepas blokir |
 | /admin/[venueSlug]/booking dan halaman detail | Pencarian, detail, catat pelunasan, no-show, selesai, pembatalan dan pindah slot |
 
-Area pengaturan, laporan, membership, onboarding, checkout produk selain sewa, WhatsApp dan platform masih memakai contoh untuk sebagian atau seluruh isi. Jangan menggunakan halaman pratinjau tersebut sebagai bukti transaksi. Seed tidak menunjuk admin. Pengaturan venue tersimpan di PostgreSQL dan belum bisa diedit dari semua form UI. Tanggal awal kalender menggunakan WIB untuk venue pilot. Harga dan konversi waktu di server memakai zona waktu venue.
+## Halaman operasional
+
+- /venue menampilkan direktori publik dari katalog. Sampul, deskripsi, nomor, fasilitas, aturan, harga dan jadwal berasal dari PostgreSQL. Pilihan venue di landing mengikuti direktori. Harga Basic dan Pro mengikuti tabel plans.
+- /daftar-venue memerlukan login. Lengkapi alamat halaman unik, zona waktu, paket dan siklus. Invoice masuk ke rekonsiliasi platform. Setelah pembayaran dan konfigurasi lapangan, publikasikan venue melalui Pengaturan. Pemilik membuka panel dari /akun/profil.
+- Panel venue menyediakan edit profil dan metode bayar, jam buka, tarif, paket, staf, anggota, laporan CSV, riwayat pembayaran, tagihan dan status WhatsApp. Jam operasional disimpan per hari terpilih dengan satu rentang yang sama dari form. Dashboard dan kalender mengikuti zona venue.
+- Bagikan tautan undangan staf secara pribadi. Penerima harus masuk dengan email yang diundang dan menekan Terima undangan di profil. Email undangan tidak dikirim otomatis.
+- /venue/[slug]/paket membuka pembelian paket. Di Pembayaran, owner memeriksa dana sebelum mengaktifkan kredit. /akun/paket membaca periode dan ledger. Checkout sewa menampilkan saldo yang memenuhi syarat, jumlah menit yang dipakai dan sisa kredit.
+- Admin platform melihat venue, invoice, kasus pembayaran dan log audit. Atur instruksi transfer sebelum membuat invoice baru. Status paid hanya boleh diberikan setelah memeriksa penerimaan dana.
+
+## Batas integrasi
+
+Data operasional berasal dari database. Label, penjelasan produk dan kondisi kosong tetap berada di antarmuka. Tidak ada fallback transaksi ke localStorage. Penautan nomor WhatsApp, verifikasi kode melalui pesan masuk dan pengiriman otomatis memerlukan worker yang belum aktif. Persetujuan baru tetap pending hingga diverifikasi. QRIS, refund otomatis dan pengiriman email dari outbox belum tersedia. Status pembayaran dalam aplikasi memakai verifikasi manual. Perubahan paket SaaS yang dibuat sebagai invoice baru berlaku pada periode berikutnya, tanpa prorata otomatis.
 
 ## Mengulang tes browser lokal di Windows
 

@@ -55,6 +55,29 @@ Pilihan terdiri dari slug, date (YYYY-MM-DD), courtId, start (jam lokal 0–23) 
 | CONFLICT 409 | Muat ulang harga, slot atau status |
 | INTERNAL_SERVER_ERROR 500 | Coba kembali, gunakan key yang sama untuk retry |
 
+## Katalog, tagihan dan pengelolaan
+
+Semua nama berikut memakai prefiks /api/trpc/. Getter adalah query GET. Aksi tulis adalah POST. Lihat [router katalog](../../src/server/trpc/catalog.ts), [komunitas](../../src/server/trpc/community.ts), [transaksi](../../src/server/trpc/commerce.ts) dan [pengelolaan](../../src/server/trpc/management.ts) untuk validator lengkap.
+
+| Kelompok | GET | POST | Akses |
+| --- | --- | --- | --- |
+| catalog | directory, packages | — | Publik. Hanya venue terbit dan paket aktif |
+| catalog | inventory | settings, court, rate, removeRate, product | Owner, slug wajib |
+| community | me, mine, ledger, preferences | save, consent, accept | Pemain terverifikasi. Ledger dibatasi ke periode sendiri |
+| community | members | adjust | Staf atau owner sesuai slug. Koreksi membutuhkan alasan, delta menit dan key UUID |
+| community | team | invite, revoke | Owner. Token sekali pakai terikat email dan berlaku 48 jam |
+| commerce | order | register, buy | Akun terverifikasi. Tagihan hanya terlihat oleh pembeli atau pemilik terkait |
+| commerce | billing | subscribe, confirmMembership | Owner sesuai slug |
+| commerce | — | confirmInvoice | Admin platform |
+| management | report, payments, whatsapp | pause | Owner. Rentang laporan menggunakan from dan to menurut zona venue |
+| management | venues, reconciliation, audit, instructions | changeStatus, resolve, configure | Admin platform. Audit menampilkan 500 entri terbaru |
+| venueCalendar | schedule | — | Staf dan owner, termasuk kalender venue draf |
+| booking | eligible | createCheckout | Pemain. Gunakan pilihan jadwal untuk mengambil periode kredit yang cocok |
+
+Harga paket berasal dari app.plans atau app.membership_products. Server memeriksa expectedAmount, menyimpan snapshot ketentuan di orders.terms dan menunggu verifikasi manual. Pendaftaran membuat venue draf beserta kepemilikan dan invoice. Verifikasi invoice mengaktifkan periode langganan. Verifikasi pembelian paket memberi kredit tepat sekali. Perpanjangan dimulai setelah periode yang sudah dibayar. Ketika instruksi transfer belum diisi, halaman tagihan meminta pelanggan menghubungi pengelola.
+
+Untuk membayar sewa dengan saldo, kirim method **credit** dan membershipId dari booking.eligible. Transaksi mengunci periode, memeriksa venue, pemilik, jam mulai dan selesai, serta sisa menit. Kredit dipotong di ledger tanpa menambah kas. Pembatalan sesuai kebijakan mengembalikan menit ke periode asal. Pindah jadwal untuk transaksi kredit dilakukan dengan membatalkan lalu memesan ulang. Perubahan reservasi dengan pembayaran uang masih dibatasi.
+
 ## Uji kontrak dan integrasi
 
-Dengan server lokal port 3000 dan venue contoh tersedia, jalankan `postman collection run docs/api-docs/superpadel.postman_collection.json` tanpa cookie. Lima pemeriksaan mencakup health, jadwal, input salah dan dua akses anonim. Untuk pengujian transaksi gunakan database uji lokal kosong dengan fixture auth.users dan migrasi sesuai [petunjuk UI](../ui-docs/README.md). Jalankan `npm test` dengan TEST_DATABASE_URL. Tanpa variabel tersebut tes PostgreSQL dilewati. Skrip membuat data acak dalam database uji.
+Dengan server lokal port 3000 dan venue contoh tersedia, jalankan `postman collection run docs/api-docs/superpadel.postman_collection.json` tanpa cookie. Sebelas pemeriksaan mencakup health, direktori, jadwal, produk, input salah dan akses anonim. Untuk pengujian transaksi gunakan database uji lokal kosong dengan fixture auth.users dan migrasi sesuai [petunjuk UI](../ui-docs/README.md). Jalankan `npm test` dengan TEST_DATABASE_URL. Tanpa variabel tersebut tes PostgreSQL dilewati. Skrip membuat data acak dalam database uji.

@@ -61,6 +61,8 @@ Migrasi 0001 membuat 30 tabel. Migrasi 0002 menghubungkan profil ke Supabase Aut
 
 Migrasi 0003 menambahkan kebijakan pembayaran, perubahan jadwal, periode uji dan tipe lapangan. Jalankan `npm run db:seed` hanya untuk venue contoh pada proyek pilot. tRPC melayani jadwal publik, checkout, daftar dan detail pemain, perubahan jadwal, pembatalan, kalender staf, blokir, DP dan pelunasan. Lihat [rincian API dan batas fitur](docs/api-docs/README.md).
 
+Migrasi 0004 menambahkan katalog harga langganan dan metadata venue, lapangan, paket serta order. UI publik, pemain, venue dan platform membaca tRPC. Lihat [panduan operasional](docs/ui-docs/README.md) untuk mengundang staf, menerbitkan venue, mengaktifkan paket, dan menggunakan kredit.
+
 ## Login dan pengujian
 
 Jalankan `npm test` dengan TEST_DATABASE_URL lokal untuk mengaktifkan uji integrasi PostgreSQL. Ikuti [panduan pengujian browser](docs/ui-docs/README.md) untuk menjalankan `npm run test:ui` dalam lingkungan terpisah.
