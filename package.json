@@ -9,6 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "test": "node --import tsx --test scripts/*.test.*",
     "lint": "biome lint .",
     "typecheck": "next typegen && tsc --noEmit",
     "db:seed": "tsx scripts/seed-venue.ts",

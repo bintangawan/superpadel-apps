@@ -1,3 +1,4 @@
+import type { getDatabase } from "../db";
 import { initTRPC, TRPCError } from "@trpc/server";
 
 type LoadUser = () => Promise<{ id: string } | null>;
@@ -5,16 +6,28 @@ type LoadUser = () => Promise<{ id: string } | null>;
 export function createTRPCContext(
 	{ headers }: { headers: Headers },
 	loadVerifiedUser: LoadUser,
+	db: typeof getDatabase,
 ) {
 	let user: ReturnType<LoadUser> | undefined;
 
 	return {
 		headers,
+		db,
 		getUser: () => (user ??= loadVerifiedUser()),
 	};
 }
 
-const t = initTRPC.context<typeof createTRPCContext>().create();
+const t = initTRPC.context<typeof createTRPCContext>().create({
+	errorFormatter({ shape, error }) {
+		if (error.code === "INTERNAL_SERVER_ERROR")
+			return {
+				...shape,
+				message: "Layanan sementara tidak tersedia.",
+				data: { ...shape.data, stack: undefined },
+			};
+		return shape;
+	},
+});
 
 export const createTRPCRouter = t.router;
 export const publicProcedure = t.procedure;
