@@ -1,3 +1,4 @@
+import { PublicFooter } from "./footer";
 import { MenuButton } from "./menu";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
@@ -9,7 +10,10 @@ import { ActionLink } from "@/ui/primitives";
 export function PublicShell({ children }: { children: ReactNode }) {
 	return (
 		<>
-			<header className="relative z-30 border-b border-border bg-surface">
+			<header
+				id="awal"
+				className="relative z-30 border-b border-border bg-surface"
+			>
 				<div className="site-width flex min-h-[72px] sm:min-h-20 items-center justify-between gap-3">
 					<Brand />
 					<nav
@@ -49,29 +53,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
 				</div>
 			</header>
 			{children}
-			<footer className="border-t border-border bg-surface">
-				<div className="site-width flex flex-wrap items-center justify-between gap-5 py-7">
-					<Brand />
-					<nav
-						aria-label="Tautan footer"
-						className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-muted"
-					>
-						<Link href="/venue" className="hover:text-primary">
-							Cari venue
-						</Link>
-						<Link href="/#harga" className="hover:text-primary">
-							Harga
-						</Link>
-						<Link href="/daftar" className="hover:text-primary">
-							Daftar pemain
-						</Link>
-						<Link href="/masuk" className="hover:text-primary">
-							Masuk
-						</Link>
-					</nav>
-					<span className="text-xs text-muted">© SuperPadel</span>
-				</div>
-			</footer>
+			<PublicFooter />
 		</>
 	);
 }

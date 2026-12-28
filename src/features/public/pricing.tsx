@@ -43,13 +43,13 @@ export function Pricing() {
 						return (
 							<article
 								key={plan.name}
-								className={`flex min-w-0 flex-col rounded-xl border p-5 sm:p-7 ${pro ? "border-[#143e33] bg-[#123d33] text-white" : "border-border bg-surface"}`}
+								className={`flex min-w-0 flex-col rounded-xl border p-5 sm:p-7 ${pro ? "border-[#143e40] bg-[#103b3c] text-white" : "border-border bg-surface"}`}
 							>
 								<h3 className="text-xl font-bold tracking-tight">
 									{plan.name}
 								</h3>
 								<p
-									className={`mt-2 min-h-11 text-sm leading-relaxed ${pro ? "text-[#d4e7df]" : "text-muted"}`}
+									className={`mt-2 min-h-11 text-sm leading-relaxed ${pro ? "text-[#d9e9e4]" : "text-muted"}`}
 								>
 									{plan.description}
 								</p>
@@ -58,13 +58,13 @@ export function Pricing() {
 										{rupiah(yearly ? plan.yearly : plan.monthly)}
 									</strong>
 									<span
-										className={`text-sm ${pro ? "text-[#d4e7df]" : "text-muted"}`}
+										className={`text-sm ${pro ? "text-[#d9e9e4]" : "text-muted"}`}
 									>
 										/{yearly ? "tahun" : "bulan"}
 									</span>
 								</div>
 								<p
-									className={`mt-1 text-xs ${pro ? "text-[#d4e7df]" : "text-muted"}`}
+									className={`mt-1 text-xs ${pro ? "text-[#d9e9e4]" : "text-muted"}`}
 								>
 									{yearly
 										? `Hemat ${rupiah(plan.monthly * 12 - plan.yearly)} · dibayar di muka`
@@ -82,7 +82,7 @@ export function Pricing() {
 										<li key={feature} className="flex items-start gap-2">
 											<Check
 												size={16}
-												className={`mt-0.5 shrink-0 ${pro ? "text-lime" : "text-primary"}`}
+												className={`mt-0.5 shrink-0 ${pro ? "text-apricot" : "text-primary"}`}
 												aria-hidden="true"
 											/>
 											{feature}

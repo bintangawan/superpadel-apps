@@ -15,7 +15,7 @@ export default function Directory() {
 	);
 	return (
 		<main className="site-width min-h-[72vh] py-6 sm:py-9">
-			<div className="surface-grid mb-7 flex flex-wrap items-center justify-between gap-5 rounded-3xl bg-[#0a382d] p-6 text-white sm:p-10">
+			<div className="surface-grid mb-7 flex flex-wrap items-center justify-between gap-5 rounded-3xl bg-[#103c3c] p-6 text-white sm:p-10">
 				<div>
 					<h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
 						Cari venue
@@ -24,7 +24,7 @@ export default function Directory() {
 						Temukan lapangan berdasarkan nama atau lokasi.
 					</p>
 				</div>
-				<label className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-4 text-ink sm:max-w-sm">
+				<label className="flex w-full items-center gap-3 rounded-2xl bg-surface px-4 py-4 text-ink sm:max-w-sm">
 					<Search size={20} />
 					<input
 						type="search"

@@ -136,7 +136,7 @@ export function AdminShell({
 					>
 						{groups.map((group) => (
 							<div key={group.title}>
-								<p className="mb-1.5 px-2 text-[11px] font-semibold tracking-[.13em] uppercase text-[#b8d4c7]">
+								<p className="mb-1.5 px-2 text-[11px] font-semibold tracking-[.13em] uppercase text-[#bad5d3]">
 									{group.title}
 								</p>
 								<div className="grid gap-0.5">
@@ -147,7 +147,7 @@ export function AdminShell({
 											href={base + suffix}
 											onClick={() => setOpen(false)}
 											aria-current={active?.name === name ? "page" : undefined}
-											className={`flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-[13px] font-semibold transition-colors ${active?.name === name ? "bg-lime text-[#17372b]" : "text-white/90 hover:bg-white/10"}`}
+											className={`flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-[13px] font-semibold transition-colors ${active?.name === name ? "bg-apricot text-[#122e2f]" : "text-white/90 hover:bg-white/10"}`}
 										>
 											<Icon size={17} className="shrink-0" aria-hidden="true" />
 											{name}
@@ -160,7 +160,7 @@ export function AdminShell({
 					<Link
 						href={"/akun/booking"}
 						onClick={() => setOpen(false)}
-						className="mt-5 flex items-center gap-2 border-t border-white/20 px-2 pt-4 text-xs font-semibold text-white/80 hover:text-lime"
+						className="mt-5 flex items-center gap-2 border-t border-white/20 px-2 pt-4 text-xs font-semibold text-white/80 hover:text-apricot"
 					>
 						<CircleHelp size={15} aria-hidden="true" /> {"Akun pemain"}
 					</Link>

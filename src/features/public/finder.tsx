@@ -165,7 +165,7 @@ function CourtShelf({
 									"&lapangan=" +
 									c.id
 								}
-								className="panel group grid overflow-hidden rounded-3xl bg-white sm:grid-cols-[40%_1fr]"
+								className="panel group grid overflow-hidden rounded-3xl bg-surface sm:grid-cols-[40%_1fr]"
 							>
 								<div className="relative min-h-44 overflow-hidden bg-primary">
 									{c.image && (
@@ -178,7 +178,7 @@ function CourtShelf({
 											className="object-cover motion-safe:transition-transform motion-safe:duration-500 group-hover:scale-105"
 										/>
 									)}
-									<span className="absolute top-4 left-4 rounded-full bg-white px-3 py-1 text-xs font-semibold">
+									<span className="absolute top-4 left-4 rounded-full bg-surface px-3 py-1 text-xs font-semibold">
 										{c.type}
 									</span>
 								</div>

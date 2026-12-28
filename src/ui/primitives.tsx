@@ -12,7 +12,7 @@ const buttonStyles = {
 	primary: "bg-primary text-white hover:bg-primary-hover",
 	neutral:
 		"border border-border bg-surface text-ink hover:border-primary hover:bg-canvas",
-	lime: "bg-lime text-ink hover:bg-[#e6fb93]",
+	apricot: "bg-apricot text-ink hover:bg-[#ffcc91]",
 	ghost: "text-ink hover:bg-neutral-surface",
 	danger: "bg-danger text-white hover:bg-[#7c1930]",
 };

@@ -46,7 +46,7 @@ export function VenuePage({ slug, today }: { slug: string; today: string }) {
 		venueHref = `/venue/${slug}`;
 	return (
 		<main className="site-width py-5 sm:py-8">
-			<section className="relative isolate flex min-h-[365px] items-end overflow-hidden rounded-2xl bg-[#123d33] p-5 text-white sm:min-h-[470px] sm:p-10">
+			<section className="relative isolate flex min-h-[365px] items-end overflow-hidden rounded-2xl bg-[#103b3c] p-5 text-white sm:min-h-[470px] sm:p-10">
 				{cover && (
 					<Image
 						unoptimized={!cover.startsWith("/courts/")}
@@ -60,7 +60,7 @@ export function VenuePage({ slug, today }: { slug: string; today: string }) {
 				)}
 				<div className="hero-scrim absolute inset-0" />
 				<div className="relative max-w-3xl">
-					<p className="mb-2.5 flex items-center gap-2 text-sm font-medium text-lime">
+					<p className="mb-2.5 flex items-center gap-2 text-sm font-medium text-apricot">
 						<MapPin size={17} aria-hidden="true" /> {address ?? timezone}
 					</p>
 					<h1 className="text-[clamp(2.5rem,7vw,5.4rem)] font-bold leading-none tracking-[-.075em]">
@@ -70,7 +70,7 @@ export function VenuePage({ slug, today }: { slug: string; today: string }) {
 						{description}
 					</p>
 					<div className="mt-6 flex flex-wrap gap-2">
-						<ActionLink href={`${venueHref}/jadwal`} variant="lime">
+						<ActionLink href={`${venueHref}/jadwal`} variant="apricot">
 							Cek jadwal <ArrowRight size={17} aria-hidden="true" />
 						</ActionLink>
 						<ActionLink href={`${venueHref}/paket`} variant="neutral">
@@ -104,7 +104,7 @@ export function VenuePage({ slug, today }: { slug: string; today: string }) {
 					<div className="grid gap-3 sm:grid-cols-2">
 						{courts.map((court) => (
 							<Surface key={court.id} className="overflow-hidden">
-								<div className="relative aspect-video bg-[#17382e]">
+								<div className="relative aspect-video bg-[#16383a]">
 									{court.image && (
 										<Image
 											sizes="(max-width: 767px) 100vw, 450px"
@@ -171,7 +171,7 @@ export function VenuePage({ slug, today }: { slug: string; today: string }) {
 							]}
 						/>
 						<a
-							className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-cobalt underline underline-offset-4"
+							className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-focus underline underline-offset-4"
 							href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address ?? venueName)}`}
 							target="_blank"
 							rel="noreferrer"

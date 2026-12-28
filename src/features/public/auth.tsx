@@ -380,7 +380,7 @@ export function Verify({ next, signup }: { next?: string; signup?: boolean }) {
 					</Button>
 					<div className="flex flex-wrap justify-between gap-1 text-sm">
 						<Link
-							className="my-auto font-semibold text-cobalt underline underline-offset-4"
+							className="my-auto font-semibold text-focus underline underline-offset-4"
 							href={authHref(signup ? "/daftar" : "/masuk", next)}
 						>
 							Ganti email

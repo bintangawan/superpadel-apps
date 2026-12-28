@@ -41,7 +41,7 @@ export default function HomePage() {
 	const venueHref = venue ? `/venue/${venue.slug}` : "/venue";
 	return (
 		<main>
-			<section className="match-hero relative isolate overflow-hidden bg-[#09241c] text-white">
+			<section className="match-hero relative isolate overflow-hidden bg-[#0b2729] text-white">
 				<Image
 					src="/rally.webp"
 					alt=""
@@ -51,14 +51,14 @@ export default function HomePage() {
 					className="object-cover"
 				/>
 				<div className="site-width relative z-10">
-					<div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[.19em] text-lime">
-						<span className="h-0.5 w-8 bg-lime" />
+					<div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[.19em] text-apricot">
+						<span className="h-0.5 w-8 bg-apricot" />
 						Booking lapangan padel
 					</div>
 					<h1 className="mt-5 font-extrabold">
 						Pilih lapangan.
 						<br />
-						<em className="text-lime">Ayo main.</em>
+						<em className="text-apricot">Ayo main.</em>
 					</h1>
 					<p className="mt-5 max-w-[26rem] text-base leading-relaxed text-white/90 sm:text-lg">
 						Cek harga dan jam yang tersedia, lalu pesan lapangan untuk sesi
@@ -104,7 +104,7 @@ export default function HomePage() {
 							))}
 						</div>
 					</div>
-					<div className="relative flex min-h-80 flex-col justify-end overflow-hidden rounded-[1rem] bg-[#153a31] p-5 sm:p-8">
+					<div className="relative flex min-h-80 flex-col justify-end overflow-hidden rounded-[1rem] bg-[#113537] p-5 sm:p-8">
 						{venue?.poster && (
 							<Image
 								unoptimized={!venue.poster.startsWith("/courts/")}
@@ -138,17 +138,17 @@ export default function HomePage() {
 			</section>
 			<Pricing />
 			<section className="site-width py-12 sm:py-20">
-				<div className="surface-grid flex flex-wrap items-center justify-between gap-5 rounded-xl bg-[#123d33] px-6 py-8 text-white sm:px-10">
+				<div className="surface-grid flex flex-wrap items-center justify-between gap-5 rounded-xl bg-[#103b3c] px-6 py-8 text-white sm:px-10">
 					<div>
 						<h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
 							Siap main padel?
 						</h2>
-						<p className="mt-2 text-sm text-[#d4e7df]">
+						<p className="mt-2 text-sm text-[#d9e9e4]">
 							Daftar sebagai pemain untuk memesan lapangan dan mengelola jadwal
 							main.
 						</p>
 					</div>
-					<ActionLink href="/daftar" variant="lime">
+					<ActionLink href="/daftar" variant="apricot">
 						Daftar pemain <ArrowUpRight size={17} aria-hidden="true" />
 					</ActionLink>
 				</div>
