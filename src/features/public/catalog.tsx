@@ -13,18 +13,16 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import {
-	courts,
 	dateAt,
 	dateLabel,
-	demoDate,
 	products,
 	rupiah,
-	slotPrice,
 	timeLabel,
 	venueHref,
 	venueName,
 } from "@/features/demo/data";
-import { slotStatus, useDemo } from "@/features/demo/store";
+import { useQuery } from "@tanstack/react-query";
+import { useTRPC } from "@/app/providers";
 import {
 	ActionLink,
 	Badge,
@@ -38,32 +36,47 @@ import {
 } from "@/ui/primitives";
 
 export function Catalog({
+	slug,
+	today,
 	initialType,
 	view,
 }: {
+	slug: string;
+	today: string;
 	initialType?: string;
 	view?: string;
 }) {
-	const { state } = useDemo();
-	const [date, setDate] = useState(demoDate);
+	const trpc = useTRPC();
+	const venueHref = `/venue/${slug}`;
+	const [date, setDate] = useState(today);
 	const [type, setType] = useState(initialType ?? "Semua");
 	const [period, setPeriod] = useState("Semua jam");
 	const [duration, setDuration] = useState(1);
 	const [selected, setSelected] = useState<{ court: string; start: number }>();
-	const [dateStart, setDateStart] = useState(demoDate);
-	const closed = view === "tutup";
+	const [dateStart, setDateStart] = useState(today);
+	const query = useQuery({
+		...trpc.publicVenue.availability.queryOptions({ slug, date, duration }),
+		refetchInterval: 30000,
+		retry: 1,
+	});
+	const venue = query.data;
+	const courts = venue?.courts ?? [];
+	const closed = !venue?.active;
+	const venueName = venue?.name ?? "Jadwal venue";
 	const wraps = courts.filter(
 		(court) => type === "Semua" || court.type === type,
 	);
 	const chosen = courts.find((court) => court.id === selected?.court);
-	const total =
-		chosen && selected ? slotPrice(chosen, selected.start, duration) : 0;
+	const chosenSlot = chosen?.slots.find(
+		(s) => s.start === selected?.start && s.status === "Tersedia",
+	);
+	const total = chosenSlot?.total ?? 0;
 	const days = Array.from({ length: 7 }, (_, index) =>
 		dateAt(index, dateStart),
 	);
 	const continueTo =
 		selected && chosen
-			? `/checkout/sewa?${new URLSearchParams({ lapangan: chosen.id, tanggal: date, jam: String(selected.start), durasi: String(duration) })}`
+			? `/checkout/sewa?${new URLSearchParams({ venue: slug, lapangan: chosen.id, tanggal: date, jam: String(selected.start), durasi: String(duration) })}`
 			: "";
 	function pickDate(value: string) {
 		if (value) {
@@ -75,7 +88,7 @@ export function Catalog({
 		<main className="site-width py-6 sm:py-9">
 			<PageTitle
 				title="Pilih jadwal main"
-				description={`${venueName} · Zona waktu WIB`}
+				description={`${venueName} · ${venue?.timezone ?? ""}`}
 				action={
 					<ActionLink href={`${venueHref}/paket`} variant="neutral">
 						<Ticket size={16} aria-hidden="true" /> Paket member
@@ -104,6 +117,7 @@ export function Catalog({
 									type="date"
 									className="min-h-10 min-w-0 rounded-md border border-border px-2"
 									value={date}
+									min={today}
 									onChange={(event) => {
 										pickDate(event.target.value);
 										if (event.target.value) setDateStart(event.target.value);
@@ -201,7 +215,16 @@ export function Catalog({
 						</div>
 					)}
 					<div className="mt-4 grid gap-3">
-						{closed ? (
+						{query.isPending ? (
+							<Notice>Memuat jadwal...</Notice>
+						) : query.isError ? (
+							<Notice tone="danger">
+								Jadwal tidak tersedia.{" "}
+								<Button variant="neutral" onClick={() => query.refetch()}>
+									Coba lagi
+								</Button>
+							</Notice>
+						) : closed ? (
 							<Surface>
 								<Empty
 									title="Venue belum menerima booking"
@@ -213,21 +236,18 @@ export function Catalog({
 									}
 								/>
 							</Surface>
+						) : wraps.length === 0 ? (
+							<Notice>Tidak ada lapangan untuk pilihan ini.</Notice>
 						) : (
 							wraps.map((court) => {
-								const first =
-									period === "Siang" ? 12 : period === "Sore & malam" ? 17 : 7;
-								const last =
+								const slots = court.slots.filter(({ start }) =>
 									period === "Pagi"
-										? 12
+										? start < 12
 										: period === "Siang"
-											? 17
-											: court.type === "Indoor"
-												? 23
-												: 22;
-								const slots = Array.from(
-									{ length: Math.max(0, last - first - duration + 1) },
-									(_, index) => first + index,
+											? start >= 12 && start < 17
+											: period === "Sore & malam"
+												? start >= 17
+												: true,
 								);
 								return (
 									<Surface key={court.id} className="p-4 sm:p-5">
@@ -236,14 +256,7 @@ export function Catalog({
 											<Badge>{court.type}</Badge>
 										</div>
 										<div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-											{slots.map((start) => {
-												const status = slotStatus(
-													state,
-													date,
-													court.name,
-													start,
-													duration,
-												);
+											{slots.map(({ start, status, total }) => {
 												const active =
 													selected?.court === court.id &&
 													selected.start === start;
@@ -269,9 +282,7 @@ export function Catalog({
 															)}
 														</span>
 														<span className="mt-1 block text-xs text-muted">
-															{status === "Tersedia"
-																? rupiah(slotPrice(court, start, duration))
-																: status}
+															{status === "Tersedia" ? rupiah(total) : status}
 														</span>
 													</button>
 												);
@@ -294,23 +305,20 @@ export function Catalog({
 						<Clock3 size={17} className="text-primary" aria-hidden="true" />{" "}
 						Ringkasan pilihan
 					</h2>
-					{chosen && selected ? (
+					{chosen && chosenSlot && selected ? (
 						<div className="mt-3 text-sm">
 							<p className="font-semibold">
 								{chosen.name} · {chosen.type}
 							</p>
 							<p className="mt-1 text-muted">
 								{dateLabel(date)} · {timeLabel(selected.start)}–
-								{timeLabel(selected.start + duration)} WIB
+								{timeLabel(selected.start + duration)} {venue?.timezone}
 							</p>
 							<div className="my-3 flex justify-between border-t border-border pt-3">
 								<span>Total sewa</span>
 								<strong className="tabular-nums">{rupiah(total)}</strong>
 							</div>
-							<ActionLink
-								href={`/masuk?next=${encodeURIComponent(continueTo)}`}
-								className="w-full"
-							>
+							<ActionLink href={continueTo} className="w-full">
 								Lanjut booking <ArrowRight size={16} aria-hidden="true" />
 							</ActionLink>
 						</div>

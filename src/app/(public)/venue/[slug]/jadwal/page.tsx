@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { demoSlug } from "@/features/demo/data";
+import { slug as slugSchema } from "@/server/booking/availability";
 import { Catalog } from "@/features/public/catalog";
 import {
 	type CheckoutSearch,
@@ -13,9 +13,13 @@ export default async function Page({
 	searchParams: Promise<CheckoutSearch>;
 }) {
 	const [{ slug }, search] = await Promise.all([params, searchParams]);
-	if (slug !== demoSlug) notFound();
+	if (!slugSchema.safeParse(slug).success) notFound();
 	return (
 		<Catalog
+			slug={slug}
+			today={new Intl.DateTimeFormat("sv-SE", {
+				timeZone: "Asia/Jakarta",
+			}).format(new Date())}
 			initialType={queryValue(search, "tipe")}
 			view={queryValue(search, "state")}
 		/>

@@ -1,3 +1,6 @@
+"use client";
+import { useQuery } from "@tanstack/react-query";
+import { useTRPC } from "@/app/providers";
 import {
 	ArrowRight,
 	Clock3,
@@ -6,16 +9,43 @@ import {
 	MessageCircle,
 } from "lucide-react";
 import Image from "next/image";
-import { courts, rupiah, venueHref, venueName } from "@/features/demo/data";
+import { rupiah } from "@/features/demo/data";
 import { ActionLink, Badge, KeyValues, Notice, Surface } from "@/ui/primitives";
 
-export function VenuePage({ closed }: { closed: boolean }) {
+export function VenuePage({ slug, today }: { slug: string; today: string }) {
+	const trpc = useTRPC();
+	const query = useQuery({
+		...trpc.publicVenue.availability.queryOptions({
+			slug,
+			date: today,
+			duration: 1,
+		}),
+		retry: 1,
+	});
+	if (!query.data)
+		return (
+			<main className="site-width py-8">
+				<Notice>
+					{query.isPending ? "Memuat venue..." : "Venue tidak tersedia."}
+				</Notice>
+			</main>
+		);
+	const {
+		name: venueName,
+		courts,
+		active,
+		address,
+		timezone,
+		cutoff,
+	} = query.data;
+	const closed = !active,
+		venueHref = `/venue/${slug}`;
 	return (
 		<main className="site-width py-5 sm:py-8">
 			<section className="relative isolate flex min-h-[365px] items-end overflow-hidden rounded-2xl bg-[#123d33] p-5 text-white sm:min-h-[470px] sm:p-10">
 				<Image
 					src="/courts/indoor.webp"
-					alt="Lapangan indoor Rally Padel Kemang"
+					alt={venueName}
 					fill
 					priority
 					sizes="95vw"
@@ -24,7 +54,7 @@ export function VenuePage({ closed }: { closed: boolean }) {
 				<div className="hero-scrim absolute inset-0" />
 				<div className="relative max-w-3xl">
 					<p className="mb-2.5 flex items-center gap-2 text-sm font-medium text-lime">
-						<MapPin size={17} aria-hidden="true" /> Kemang, Jakarta Selatan
+						<MapPin size={17} aria-hidden="true" /> {address ?? timezone}
 					</p>
 					<h1 className="text-[clamp(2.5rem,7vw,5.4rem)] font-bold leading-none tracking-[-.075em]">
 						{venueName}
@@ -67,7 +97,11 @@ export function VenuePage({ closed }: { closed: boolean }) {
 							<Surface key={court.id} className="overflow-hidden">
 								<div className="relative aspect-video bg-[#17382e]">
 									<Image
-										src={court.image}
+										src={
+											court.type === "Outdoor"
+												? "/courts/outdoor.webp"
+												: "/courts/indoor.webp"
+										}
 										alt={`Lapangan ${court.type.toLowerCase()}`}
 										fill
 										sizes="(max-width: 640px) 95vw, 480px"
@@ -82,7 +116,11 @@ export function VenuePage({ closed }: { closed: boolean }) {
 									<p className="mt-2 text-sm text-muted">
 										Mulai{" "}
 										<strong className="text-ink">
-											{rupiah(court.price - 40000)}
+											{rupiah(
+												court.slots.length
+													? Math.min(...court.slots.map((s) => s.total))
+													: court.base,
+											)}
 										</strong>
 										/jam
 									</p>
@@ -105,7 +143,8 @@ export function VenuePage({ closed }: { closed: boolean }) {
 								bersih.
 							</li>
 							<li>
-								Pindah jadwal atau batalkan paling lambat 24 jam sebelum sesi.
+								Pindah jadwal atau batalkan paling lambat {cutoff} jam sebelum
+								sesi.
 							</li>
 							<li>
 								Sesuai kebijakan venue, DP diperlukan untuk opsi pembayaran
@@ -122,17 +161,17 @@ export function VenuePage({ closed }: { closed: boolean }) {
 						</h2>
 						<KeyValues
 							rows={[
-								{ label: "Jam buka", value: "07.00–23.00 WIB" },
+								{ label: "Zona waktu", value: timezone },
 								{
 									label: "Fasilitas",
 									value: "Ruang ganti, parkir, sewa raket",
 								},
-								{ label: "Lokasi", value: "Kemang, Jakarta Selatan" },
+								{ label: "Lokasi", value: address ?? venueName },
 							]}
 						/>
 						<a
 							className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-cobalt underline underline-offset-4"
-							href="https://www.google.com/maps/search/?api=1&query=Kemang%2C+Jakarta+Selatan"
+							href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address ?? venueName)}`}
 							target="_blank"
 							rel="noreferrer"
 						>
