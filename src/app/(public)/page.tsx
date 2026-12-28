@@ -137,15 +137,14 @@ export default function HomePage() {
 				</div>
 			</section>
 			<Pricing />
-			<section className="site-width py-12 sm:py-20">
-				<div className="surface-grid flex flex-wrap items-center justify-between gap-5 rounded-xl bg-[#103b3c] px-6 py-8 text-white sm:px-10">
+			<section className="play-invite">
+				<div className="site-width flex flex-wrap items-center justify-between gap-6">
 					<div>
-						<h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-							Siap main padel?
+						<h2 className="text-4xl font-bold tracking-[-.055em] sm:text-5xl">
+							Siap main <em className="text-apricot">padel?</em>
 						</h2>
-						<p className="mt-2 text-sm text-[#d9e9e4]">
-							Daftar sebagai pemain untuk memesan lapangan dan mengelola jadwal
-							main.
+						<p className="mt-3 max-w-xl text-sm leading-relaxed text-[#d9e9e4] sm:text-base">
+							Daftar untuk memesan lapangan dan mengatur jadwal main.
 						</p>
 					</div>
 					<ActionLink href="/daftar" variant="apricot">

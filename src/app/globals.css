@@ -504,3 +504,26 @@ input[aria-invalid="true"] {
 		padding-block: 0.5rem 0.9rem;
 	}
 }
+
+/* Carry the court lighting through the last row of pricing and the signup area. */
+.pricing-dusk:has(article) {
+	background:
+		linear-gradient(to top, #0c3030 0 6rem, transparent 6rem),
+		linear-gradient(180deg, var(--color-canvas), #efe7d8);
+}
+.play-invite {
+	color: #fff3dc;
+	background:
+		linear-gradient(transparent 65%, #061718),
+		radial-gradient(ellipse 55% 68% at 0 80%, #ad582f30, transparent 85%),
+		linear-gradient(180deg, #0c3030, #061718);
+	padding: clamp(3rem, 5.5vw, 6rem) 0 clamp(2rem, 4vw, 4rem);
+}
+body:has(.play-invite) .court-footer > img {
+	mask-image: linear-gradient(to bottom, transparent, #000 13%);
+}
+@media (width >= 1024px) {
+	.pricing-dusk > div > div:first-child {
+		padding-bottom: 7rem;
+	}
+}

@@ -14,7 +14,7 @@ export function Pricing() {
 	return (
 		<section
 			id="harga"
-			className="scroll-mt-8 border-t border-border bg-canvas py-16 sm:py-24"
+			className="scroll-mt-8 border-t border-border pricing-dusk pt-14 sm:pt-20"
 		>
 			<div className="site-width grid items-start gap-9 lg:grid-cols-[.82fr_1.55fr] lg:gap-16">
 				<div>
