@@ -26,10 +26,12 @@
         "./src/*"
       ]
     },
+    "allowImportingTsExtensions": true,
     "allowJs": false
   },
   "include": [
     "next-env.d.ts",
+    "scripts/**/*.mts",
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",

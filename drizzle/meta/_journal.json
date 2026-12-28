@@ -8,6 +8,20 @@
       "when": 1798295069099,
       "tag": "0000_app_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798446453372,
+      "tag": "0001_domain",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798446474879,
+      "tag": "0002_integrity",
+      "breakpoints": true
     }
   ]
 }
