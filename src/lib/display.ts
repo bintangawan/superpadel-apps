@@ -1,5 +1,5 @@
-export const rupiah = (value: number) =>
-	`Rp${new Intl.NumberFormat("id-ID").format(value)}`;
+const idr = new Intl.NumberFormat("id-ID");
+export const rupiah = (value: number) => `Rp${idr.format(value)}`;
 export const timeLabel = (hour: number) =>
 	`${String(hour).padStart(2, "0")}.00`;
 export const dateLabel = (date: string, long = false) =>

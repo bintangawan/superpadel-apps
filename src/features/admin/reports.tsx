@@ -3,7 +3,14 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTRPC } from "@/app/providers";
 import { Input, useSlug, Loading } from "@/ui/live";
-import { Button, Empty, Metric, PageTitle, Surface } from "@/ui/primitives";
+import {
+	Notice,
+	Button,
+	Empty,
+	Metric,
+	PageTitle,
+	Surface,
+} from "@/ui/primitives";
 import { downloadText } from "@/ui/interactive";
 import { dateAt, rupiah } from "@/lib/display";
 import { useVenueDay } from "./use-operations";
@@ -15,7 +22,7 @@ export function ReportsPage() {
 		[from, setFrom] = useState(() => dateAt(-29, to));
 	const q = useQuery({
 		...t.management.report.queryOptions({ slug, from, to }),
-		enabled: !!from && !!to,
+		enabled: !!from && !!to && from <= to,
 		retry: false,
 	});
 	const rows = q.data ?? [];
@@ -75,8 +82,12 @@ export function ReportsPage() {
 					onChange={(e) => setTo(e.target.value)}
 				/>
 			</div>
-			{!q.data ? (
-				<Loading error={q.isError || !from || !to} />
+			{!from || !to || from > to ? (
+				<Notice tone="warning">
+					Pilih tanggal mulai dan akhir secara berurutan.
+				</Notice>
+			) : !q.data ? (
+				<Loading error={q.isError} />
 			) : !rows.length ? (
 				<Empty title="Tidak ada reservasi pada periode ini" />
 			) : (

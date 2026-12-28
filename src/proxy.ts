@@ -1,3 +1,4 @@
+import { boundedFetch } from "@/lib/request";
 import { createServerClient, type SetAllCookies } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
@@ -12,6 +13,7 @@ export async function proxy(request: NextRequest) {
 	const responseCookies: Parameters<SetAllCookies>[0] = [];
 	const responseHeaders = new Headers({ "Cache-Control": "private, no-store" });
 	const supabase = createServerClient(config.url, config.publishableKey, {
+		global: { fetch: boundedFetch },
 		cookies: {
 			getAll: () => request.cookies.getAll(),
 			setAll(cookiesToSet, headers) {

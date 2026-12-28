@@ -9,7 +9,9 @@ export function useSlug() {
 }
 export function useDirectory() {
 	const t = useTRPC();
-	return useQuery(t.catalog.directory.queryOptions());
+	return useQuery(
+		t.catalog.directory.queryOptions(undefined, { staleTime: 60000 }),
+	);
 }
 export function useInventory() {
 	const t = useTRPC();
@@ -17,11 +19,28 @@ export function useInventory() {
 	return useQuery(t.catalog.inventory.queryOptions({ slug }));
 }
 export function Loading({ error }: { error: boolean }) {
+	const cache = useQueryClient();
 	return (
 		<Notice tone={error ? "danger" : "info"}>
-			{error
-				? "Data gagal dimuat. Periksa akses atau coba lagi."
-				: "Memuat data…"}
+			<div>
+				{error
+					? "Data gagal dimuat. Periksa akses atau coba lagi."
+					: "Memuat data…"}
+				{error && (
+					<button
+						type="button"
+						className="ml-2 font-bold underline"
+						onClick={() =>
+							void cache.refetchQueries({
+								type: "active",
+								predicate: (q) => q.state.status === "error",
+							})
+						}
+					>
+						Coba lagi
+					</button>
+				)}
+			</div>
 		</Notice>
 	);
 }

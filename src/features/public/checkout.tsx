@@ -162,7 +162,8 @@ export function OrderStatus({ id }: { id: string }) {
 		q = useQuery({
 			...t.commerce.order.queryOptions({ id }),
 			retry: false,
-			refetchInterval: 30000,
+			refetchInterval: (query) =>
+				query.state.data?.status === "pending" ? 30000 : false,
 		});
 	if (!q.data) return <Loading error={q.isError} />;
 	const o = q.data;

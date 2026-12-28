@@ -30,7 +30,6 @@ export function Rental({
 	const { slug, date, duration, start, courtId } = choice;
 	const query = useQuery({
 		...trpc.publicVenue.availability.queryOptions({ slug, date, duration }),
-		retry: 1,
 	});
 	const submit = useMutation(trpc.booking.createCheckout.mutationOptions());
 	const [method, setMethod] = useState<string>();

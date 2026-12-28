@@ -28,17 +28,15 @@ export function useOperations(date: string, mode: "list" | "day" | "week") {
 			date: mode === "day" ? date : undefined,
 		}),
 		refetchInterval: 30000,
-		retry: 1,
 	});
 	const blocks = useQuery({
 		...trpc.venueCalendar.blocks.queryOptions({ slug, date }),
 		enabled: mode !== "list",
 		refetchInterval: 30000,
-		retry: 1,
 	});
 	const schedule = useQuery({
 		...trpc.venueCalendar.schedule.queryOptions({ slug, date, duration: 1 }),
-		retry: 1,
+
 		refetchInterval: 30000,
 	});
 	const bookings =
