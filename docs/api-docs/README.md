@@ -1,4 +1,4 @@
-# API booking SuperPadel
+# API SuperPadel
 
 Gunakan [router](../../src/server/trpc/router.ts) sebagai sumber tipe dan [koleksi Postman](superpadel.postman_collection.json) sebagai contoh HTTP. Satu endpoint Next.js melayani /api/trpc/{prosedur}. Query memakai GET dengan parameter input berupa JSON yang di-URL-encode. Mutasi memakai POST dengan body JSON dan Content-Type application/json. Client React menggunakan httpBatchLink dan cookie sesi pada origin yang sama.
 
@@ -22,6 +22,30 @@ Browser meminta kode email lewat Supabase signInWithOtp, lalu memanggil verifyOt
 | venueCalendar.createManualBooking | POST | Checkout dengan method venue, customer, source walk-in/phone/whatsapp, opsional contact dan paid dalam rupiah |
 | venueCalendar.update | POST | slug, id, reason, action berupa paid, cancel, completed atau no_show |
 | venueCalendar.reschedule | POST | Input sama seperti perubahan jadwal pemain. Memerlukan akses staf |
+
+## Membaca jadwal dari terminal
+
+Contoh PowerShell ini hanya membaca data di server lokal. Ganti slug jika proyek tidak memakai seed pilot. Untuk venue di zona waktu berbeda, pilih tanggal sesuai waktu lokal venue.
+
+```powershell
+$base = 'http://localhost:3000/api/trpc'
+$directory = Invoke-RestMethod "$base/catalog.directory"
+$directory.result.data.venues | Select-Object name, slug, timezone | Format-Table
+$selection = @{
+    slug = 'rally-padel-kemang'
+    date = (Get-Date).AddDays(1).ToString('yyyy-MM-dd')
+    duration = 1
+} | ConvertTo-Json -Compress
+$encoded = [uri]::EscapeDataString($selection)
+$response = Invoke-RestMethod "$base/publicVenue.availability?input=$encoded"
+$response.result.data.courts | ForEach-Object {
+    $court = $_
+    $court.slots | Where-Object status -eq 'Tersedia' |
+        Select-Object @{Name='courtId'; Expression={$court.id}}, start, total
+} | Format-Table
+```
+
+Pakai nilai `total` sebagai `expectedAmount`. Jika tidak ada baris, periksa apakah venue aktif dan cobalah tanggal lain. Respons satu request menggunakan `result.data`. Klien React dapat menggabungkan beberapa request dalam batch.
 
 ## Contoh reservasi
 
@@ -53,7 +77,7 @@ Pilihan terdiri dari slug, date (YYYY-MM-DD), courtId, start (jam lokal 0–23) 
 | FORBIDDEN 403 | Periksa role, langganan atau batas waktu |
 | NOT_FOUND 404 | Jangan tampilkan data yang tidak dimiliki pengguna |
 | CONFLICT 409 | Muat ulang harga, slot atau status |
-| INTERNAL_SERVER_ERROR 500 | Coba kembali, gunakan key yang sama untuk retry |
+| INTERNAL_SERVER_ERROR 500 | Periksa hasil operasi sebelum mencoba lagi. Ulangi hanya permintaan yang mendukung retry aman |
 
 ## Katalog, tagihan dan pengelolaan
 
@@ -77,6 +101,23 @@ Semua nama berikut memakai prefiks /api/trpc/. Getter adalah query GET. Aksi tul
 Harga paket berasal dari app.plans atau app.membership_products. Server memeriksa expectedAmount, menyimpan snapshot ketentuan di orders.terms dan menunggu verifikasi manual. Pendaftaran membuat venue draf beserta kepemilikan dan invoice. Verifikasi invoice mengaktifkan periode langganan. Verifikasi pembelian paket memberi kredit tepat sekali. Perpanjangan dimulai setelah periode yang sudah dibayar. Ketika instruksi transfer belum diisi, halaman tagihan meminta pelanggan menghubungi pengelola.
 
 Untuk membayar sewa dengan saldo, kirim method **credit** dan membershipId dari booking.eligible. Transaksi mengunci periode, memeriksa venue, pemilik, jam mulai dan selesai, serta sisa menit. Kredit dipotong di ledger tanpa menambah kas. Pembatalan sesuai kebijakan mengembalikan menit ke periode asal. Pindah jadwal untuk transaksi kredit dilakukan dengan membatalkan lalu memesan ulang. Perubahan reservasi dengan pembayaran uang masih dibatasi.
+
+## Referensi transaksi dan verifikasi manual
+
+| Operasi | Input POST | Hasil dalam result.data |
+| --- | --- | --- |
+| booking.createCheckout | Pilihan sewa, expectedAmount, key, method dan membershipId untuk kredit | Objek berisi id booking |
+| commerce.buy | productId, expectedAmount, key | UUID order paket |
+| commerce.register | slug, name, address, timezone, plan, yearly, expectedAmount, key | UUID order langganan pertama |
+| commerce.subscribe | slug, plan, yearly, expectedAmount, key | UUID order langganan |
+| commerce.confirmMembership | slug dan id order paket | UUID order terverifikasi |
+| commerce.confirmInvoice | id order langganan | UUID order terverifikasi |
+
+Gunakan bilangan bulat rupiah untuk nominal dan boolean untuk `yearly`. Ambil harga produk dari `catalog.packages` dan harga langganan dari `catalog.directory`. Gunakan ID booking untuk `booking.detail`, ID order untuk `commerce.order` dan ID periode keanggotaan untuk `community.ledger`. ID produk hanya menunjuk produk di katalog.
+
+Saat koneksi putus setelah pendaftaran, periksa `community.me` dan `commerce.billing` sebelum membuat ulang venue. Pendaftaran ulang dengan slug yang sudah tersimpan dapat menghasilkan 409. Untuk pembayaran, cocokkan dana, nominal dan referensi sebelum konfirmasi. Order yang sudah paid tidak memberikan kredit kedua saat diverifikasi ulang.
+
+Lihat [peta UI](../ui-docs/routes.md) untuk menemukan halaman yang memakai suatu prosedur.
 
 ## Uji kontrak dan integrasi
 
