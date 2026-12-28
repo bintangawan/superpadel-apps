@@ -1,7 +1,7 @@
 import type { getDatabase } from "../db";
 import { initTRPC, TRPCError } from "@trpc/server";
 
-type LoadUser = () => Promise<{ id: string } | null>;
+type LoadUser = () => Promise<{ id: string; email?: string } | null>;
 
 export function createTRPCContext(
 	{ headers }: { headers: Headers },

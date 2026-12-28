@@ -1,3 +1,6 @@
+import { commerce } from "./commerce";
+import { community } from "./community";
+import { management } from "./management";
 import { catalog } from "./catalog";
 import { listBlocks } from "../booking/read";
 import { unblock } from "../booking/write";
@@ -29,6 +32,9 @@ const calendar = z.object({
 });
 export const appRouter = createTRPCRouter({
 	catalog,
+	community,
+	commerce,
+	management,
 	health: publicProcedure
 		.output(z.object({ status: z.literal("ok") }))
 		.query(() => ({ status: "ok" as const })),
