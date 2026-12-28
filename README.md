@@ -1,10 +1,14 @@
 # SuperPadel
 
-Fondasi web app booking dan pengelolaan venue padel menggunakan Next.js App Router, TypeScript, dan Tailwind CSS. Lihat [PRD](./PRD.md) dan [brief desain](./STITCH.md).
+Aplikasi reservasi dan pengelolaan venue padel dengan Next.js App Router, TypeScript, Tailwind CSS, tRPC, Supabase Auth dan PostgreSQL melalui Drizzle.
+
+**Mode pilot.** Pembayaran dilakukan di venue, melalui transfer yang diperiksa manual, atau dengan kredit paket yang memenuhi syarat. QRIS, refund otomatis, pengiriman email konfirmasi dan worker WhatsApp belum aktif.
+
+Mulai dari [indeks dokumentasi](docs/README.md), [setup dan migrasi](docs/operations.md), [peta halaman](docs/ui-docs/routes.md) atau [referensi API](docs/api-docs/README.md). Target produk ada di [PRD](PRD.md) dan [brief desain](STITCH.md).
 
 ## Jalankan lokal
 
-Gunakan Node.js 24 dan npm.
+Gunakan Node.js 24 dan npm. Siapkan konfigurasi Supabase di bawah untuk login dan data venue.
 
 ```sh
 npm ci
