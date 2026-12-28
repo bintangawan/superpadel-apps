@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowRight, Mail, ShieldCheck } from "lucide-react";
+import { ArrowRight, Mail, ShieldCheck, UserRoundPlus } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Password } from "./password";
+import { registerPlayer } from "@/server/register-player";
 import { type FormEvent, useState, useEffect } from "react";
 
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -24,27 +25,176 @@ function safeNext(next?: string) {
 		: "/akun/booking";
 }
 
-export function SignIn({ next }: { next?: string }) {
-	const router = useRouter();
-	const [busy, setBusy] = useState(false);
-	const [error, setError] = useState("");
+function authHref(path: string, next?: string) {
+	return (
+		`${path}?next=${encodeURIComponent(safeNext(next) ?? "/akun/booking")}`
+	);
+}
+function requestVerification(email: string, signup: boolean, next?: string) {
+	sessionStorage.setItem("otp-email", email);
+	window.location.assign(
+		authHref("/verifikasi", next) + (signup ? "&mode=daftar" : ""),
+	);
+}
+function Email() {
+	return (
+		<Field label="Email">
+			<input
+				className={inputClass}
+				type="email"
+				name="email"
+				autoComplete="email"
+				maxLength={254}
+				placeholder="nama@email.com"
+				required
+			/>
+		</Field>
+	);
+}
+export function Register({ next }: { next?: string }) {
+	const [busy, setBusy] = useState(false),
+		[error, setError] = useState("");
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		const email = String(new FormData(event.currentTarget).get("email")).trim();
+		if (busy) return;
+		const form = event.currentTarget;
 		setBusy(true);
 		setError("");
 		try {
-			sessionStorage.setItem("otp-email", email);
-			const { error } = await createSupabaseBrowserClient().auth.signInWithOtp({
-				email,
-			});
-			if (error) throw error;
-			router.push(
-				`/verifikasi?next=${encodeURIComponent(safeNext(next) ?? "/akun/booking")}`,
-			);
+			const result = await registerPlayer(new FormData(form));
+			if (result.state === "invalid" || result.state === "error") {
+				setError(result.message);
+				if (result.state === "invalid") {
+					const input = form.elements.namedItem(result.field);
+					if (input instanceof HTMLInputElement) input.focus();
+				}
+				return;
+			}
+			if (result.state === "signed-in")
+				window.location.replace(safeNext(next) ?? "/akun/booking");
+			else requestVerification(result.email, true, next);
+		} catch {
+			setError("Pendaftaran belum selesai. Periksa email dan koneksi kamu.");
+		} finally {
+			setBusy(false);
+		}
+	}
+	return (
+		<main className="auth-stage site-width grid min-h-[68vh] place-items-center py-8">
+			<Surface className="w-full max-w-lg p-5 sm:p-8">
+				<div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary">
+					<UserRoundPlus size={18} /> Akun pemain
+				</div>
+				<PageTitle
+					title="Daftar SuperPadel"
+					description={
+						next?.startsWith("/checkout")
+							? "Buat akun untuk melanjutkan booking pilihanmu."
+							: "Simpan jadwal main, kelola booking, dan cek saldo paket."
+					}
+				/>
+				<form
+					method="post"
+					onSubmit={submit}
+					className="grid min-w-0 gap-4"
+					onChange={() => setError("")}
+				>
+					<Field label="Nama lengkap">
+						<input
+							className={inputClass}
+							name="displayName"
+							autoComplete="name"
+							maxLength={120}
+							required
+							placeholder="Nama kamu"
+						/>
+					</Field>
+					<Email />
+					<Field label="Nomor WhatsApp" hint="Gunakan awalan 08 atau +62.">
+						<input
+							type="tel"
+							inputMode="tel"
+							className={inputClass}
+							name="phone"
+							autoComplete="tel"
+							required
+							maxLength={32}
+							placeholder="0812 3456 7890"
+						/>
+					</Field>
+					<Password />
+					<Password name="confirmPassword" />
+					{error && <Notice tone="danger">{error}</Notice>}
+					<Button type="submit" disabled={busy}>
+						{busy ? "Mendaftarkan…" : "Buat akun"}
+						<ArrowRight size={17} />
+					</Button>
+					<p className="text-center text-xs text-muted">
+						Kode verifikasi akan dikirim ke email kamu.
+					</p>
+				</form>
+				<p className="mt-5 border-t border-border pt-4 text-center text-sm text-muted">
+					Sudah punya akun?{" "}
+					<Link
+						className="font-bold text-primary underline underline-offset-4"
+						href={authHref("/masuk", next)}
+					>
+						Masuk
+					</Link>
+				</p>
+			</Surface>
+		</main>
+	);
+}
+export function SignIn({ next }: { next?: string }) {
+	const [busy, setBusy] = useState(false),
+		[otp, setOtp] = useState(false),
+		[error, setError] = useState("");
+	async function submit(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		if (busy) return;
+		const form = new FormData(event.currentTarget);
+		const email = String(form.get("email")).trim();
+		setBusy(true);
+		setError("");
+		try {
+			const { auth } = createSupabaseBrowserClient();
+			if (otp) {
+				const { error } = await auth.signInWithOtp({
+					email,
+					options: { shouldCreateUser: false },
+				});
+				if (error) throw error;
+				requestVerification(email, false, next);
+			} else {
+				const { error } = await auth.signInWithPassword({
+					email,
+					password: String(form.get("password")),
+				});
+				if (error?.code === "email_not_confirmed") {
+					const resent = await auth.resend({ type: "signup", email });
+					if (resent.error) {
+						setError(
+							"Email belum terverifikasi. Cek kotak masuk atau coba lagi sebentar lagi.",
+						);
+						return;
+					}
+					requestVerification(email, true, next);
+					return;
+				}
+				if (error) {
+					setError(
+						"Email atau kata sandi belum sesuai. Kamu juga bisa masuk dengan kode email.",
+					);
+					return;
+				}
+				window.location.replace(safeNext(next) ?? "/akun/booking");
+			}
 		} catch {
 			setError(
-				"Kode belum terkirim. Periksa email atau tunggu sebentar sebelum mencoba lagi.",
+				otp
+					? "Kode belum terkirim. Pastikan akun sudah terdaftar dan coba lagi."
+					: "Gagal terhubung. Periksa koneksi lalu coba lagi.",
 			);
 		} finally {
 			setBusy(false);
@@ -60,44 +210,49 @@ export function SignIn({ next }: { next?: string }) {
 					title="Masuk ke SuperPadel"
 					description={
 						next?.startsWith("/checkout")
-							? "Verifikasi email untuk melanjutkan pilihan booking kamu."
+							? "Masuk untuk melanjutkan booking pilihanmu."
 							: "Akses booking, paket, dan pengaturan akun kamu."
 					}
 				/>
-				<form onSubmit={submit} className="grid gap-4">
-					<Field label="Email">
-						<input
-							className={inputClass}
-							type="email"
-							name="email"
-							placeholder="nama@email.com"
-							autoComplete="email"
-							required
-						/>
-					</Field>
+				<form method="post" onSubmit={submit} className="grid gap-4">
+					<Email />
+					{otp ? (
+						<p className="text-sm text-muted">
+							Kami akan mengirim kode sekali pakai ke email terdaftar.
+						</p>
+					) : (
+						<Password login />
+					)}
 					{error && <Notice tone="danger">{error}</Notice>}
-					<Button disabled={busy} type="submit" className="w-full">
-						Lanjut dengan email <ArrowRight size={16} aria-hidden="true" />
+					<Button disabled={busy} type="submit">
+						{busy ? "Memproses…" : otp ? "Lanjut dengan email" : "Masuk"}{" "}
+						<ArrowRight size={16} aria-hidden="true" />
 					</Button>
-					<p className="text-xs leading-relaxed text-muted">
-						Kami akan mengirim kode sekali pakai ke email kamu.
-					</p>
-				</form>
-				<div className="mt-5 border-t border-border pt-4 text-sm text-muted">
-					Punya venue?{" "}
-					<Link
-						className="font-semibold text-cobalt underline underline-offset-4"
-						href="/daftar-venue"
+					<Button
+						variant="neutral"
+						disabled={busy}
+						onClick={() => {
+							setOtp(!otp);
+							setError("");
+						}}
 					>
-						Daftarkan venue
+						{otp ? "Gunakan kata sandi" : "Masuk dengan kode email"}
+					</Button>
+				</form>
+				<p className="mt-5 border-t border-border pt-4 text-center text-sm text-muted">
+					Belum punya akun?{" "}
+					<Link
+						className="font-bold text-primary underline underline-offset-4"
+						href={authHref("/daftar", next)}
+					>
+						Daftar sekarang
 					</Link>
-				</div>
+				</p>
 			</Surface>
 		</main>
 	);
 }
-
-export function Verify({ next }: { next?: string }) {
+export function Verify({ next, signup }: { next?: string; signup?: boolean }) {
 	const [email, setEmail] = useState("");
 	const [busy, setBusy] = useState(false);
 	useEffect(() => {
@@ -114,7 +269,12 @@ export function Verify({ next }: { next?: string }) {
 		try {
 			const { auth } = createSupabaseBrowserClient();
 			if (!code) {
-				const { error } = await auth.signInWithOtp({ email });
+				const { error } = signup
+					? await auth.resend({ type: "signup", email })
+					: await auth.signInWithOtp({
+							email,
+							options: { shouldCreateUser: false },
+						});
 				if (error) throw error;
 				setMessage("Kode baru sudah dikirim.");
 				setError(false);
@@ -150,7 +310,7 @@ export function Verify({ next }: { next?: string }) {
 					<ShieldCheck size={22} aria-hidden="true" />
 				</span>
 				<PageTitle
-					title="Verifikasi email"
+					title={signup ? "Verifikasi akun" : "Verifikasi email"}
 					description={
 						email
 							? `Masukkan kode yang dikirim ke ${email}`
@@ -180,7 +340,7 @@ export function Verify({ next }: { next?: string }) {
 					<div className="flex flex-wrap justify-between gap-1 text-sm">
 						<Link
 							className="my-auto font-semibold text-cobalt underline underline-offset-4"
-							href={`/masuk?next=${encodeURIComponent(safeNext(next) ?? "/akun/booking")}`}
+							href={authHref(signup ? "/daftar" : "/masuk", next)}
 						>
 							Ganti email
 						</Link>

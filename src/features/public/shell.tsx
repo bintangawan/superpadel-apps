@@ -34,10 +34,10 @@ export function PublicShell({ children }: { children: ReactNode }) {
 							Masuk
 						</Link>
 						<ActionLink
-							href="/daftar-venue"
+							href="/daftar"
 							className="!hidden md:!inline-flex !rounded-full !px-5"
 						>
-							Daftar venue{" "}
+							Daftar{" "}
 							<ArrowUpRight
 								size={15}
 								className="hidden sm:block"
@@ -61,6 +61,9 @@ export function PublicShell({ children }: { children: ReactNode }) {
 						</Link>
 						<Link href="/#harga" className="hover:text-primary">
 							Harga
+						</Link>
+						<Link href="/daftar" className="hover:text-primary">
+							Daftar pemain
 						</Link>
 						<Link href="/masuk" className="hover:text-primary">
 							Masuk

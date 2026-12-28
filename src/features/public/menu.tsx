@@ -21,6 +21,7 @@ export function MenuButton() {
 					className="absolute inset-x-0 top-full z-40 grid border-t border-border bg-white p-4 shadow-xl"
 				>
 					{[
+						["/daftar", "Daftar pemain"],
 						["/venue", "Cari venue"],
 						["/#cara-kerja", "Cara kerja"],
 						["/#harga", "Harga"],
