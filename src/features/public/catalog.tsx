@@ -31,31 +31,38 @@ export function Catalog({
 	slug,
 	today,
 	initialType,
+	start,
+	initialDuration,
+	initialCourt,
 }: {
 	slug: string;
 	today: string;
 	initialType?: string;
+	start: string;
+	initialDuration: number;
+	initialCourt?: string;
 }) {
 	const trpc = useTRPC();
 	const venueHref = `/venue/${slug}`;
-	const [date, setDate] = useState(today);
+	const [date, setDate] = useState(start);
 	const [type, setType] = useState(initialType ?? "Semua");
 	const [period, setPeriod] = useState("Semua jam");
-	const [duration, setDuration] = useState(1);
+	const [duration, setDuration] = useState(initialDuration);
 	const [selected, setSelected] = useState<{ court: string; start: number }>();
-	const [dateStart, setDateStart] = useState(today);
+	const [dateStart, setDateStart] = useState(start);
 	const query = useQuery({
 		...trpc.publicVenue.availability.queryOptions({ slug, date, duration }),
 		refetchInterval: 30000,
-		retry: 1,
 	});
 	const venue = query.data;
 	const courts = venue?.courts ?? [];
 	const closed = !venue?.active;
 	const venueName = venue?.name ?? "Jadwal venue";
-	const wraps = courts.filter(
-		(court) => type === "Semua" || court.type === type,
-	);
+	const wraps = [...courts]
+		.sort(
+			(a, b) => Number(b.id === initialCourt) - Number(a.id === initialCourt),
+		)
+		.filter((court) => type === "Semua" || court.type === type);
 	const chosen = courts.find((court) => court.id === selected?.court);
 	const chosenSlot = chosen?.slots.find(
 		(s) => s.start === selected?.start && s.status === "Tersedia",
@@ -119,7 +126,14 @@ export function Catalog({
 									variant="neutral"
 									aria-label="Minggu sebelumnya"
 									className="!px-2.5"
-									onClick={() => setDateStart(dateAt(-7, dateStart))}
+									disabled={dateStart <= today}
+									onClick={() =>
+										setDateStart(
+											dateAt(-7, dateStart) < today
+												? today
+												: dateAt(-7, dateStart),
+										)
+									}
 								>
 									<ChevronLeft size={17} />
 								</Button>
@@ -139,6 +153,7 @@ export function Catalog({
 									key={day}
 									type="button"
 									aria-pressed={date === day}
+									disabled={day < today}
 									aria-label={dateLabel(day, true)}
 									onClick={() => pickDate(day)}
 									className={`grid min-h-12 min-w-0 place-content-center rounded-lg border text-xs font-semibold sm:min-h-16 sm:text-sm ${date === day ? "border-primary bg-primary text-white" : "border-border bg-canvas text-ink hover:border-primary"}`}
@@ -240,6 +255,10 @@ export function Catalog({
 										<div className="mb-4 flex items-center gap-2.5">
 											<h2 className="text-lg font-bold">{court.name}</h2>
 											<Badge>{court.type}</Badge>
+											<span className="ml-auto text-xs font-semibold text-primary">
+												{slots.filter((s) => s.status === "Tersedia").length}{" "}
+												tersedia
+											</span>
 										</div>
 										<div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
 											{slots.map(({ start, status, total }) => {
@@ -255,7 +274,7 @@ export function Catalog({
 														onClick={() =>
 															setSelected({ court: court.id, start })
 														}
-														className={`min-h-[64px] min-w-0 rounded-lg border p-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:border-border disabled:bg-neutral-surface disabled:text-muted ${active ? "border-primary bg-success-surface ring-1 ring-primary" : "border-border bg-surface enabled:hover:border-primary"}`}
+														className={`min-h-[64px] min-w-0 rounded-lg border p-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:border-border disabled:bg-neutral-surface disabled:text-muted ${active ? "border-primary bg-success-surface ring-2 ring-primary" : "border-border bg-surface enabled:hover:border-primary enabled:hover:bg-success-surface"}`}
 													>
 														<span className="flex items-center justify-between gap-1 text-xs font-bold tabular-nums sm:text-sm">
 															{timeLabel(start)}–{timeLabel(start + duration)}

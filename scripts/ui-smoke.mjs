@@ -115,6 +115,18 @@ try {
 		if (/^\/(akun|admin|platform)/.test(path))
 			assert.ok(!/\/(masuk|akses)/.test(new URL(page.url()).pathname), path);
 	};
+	await open("/");
+	await page.getByRole("combobox", { name: "Pilih venue" }).selectOption(slug);
+	await page.locator('input[name="tanggal"]').fill(date);
+	await page.getByRole("combobox", { name: "Durasi" }).selectOption("2");
+	await page.getByRole("button", { name: "Cari jadwal" }).click();
+	await page.waitForURL("**/jadwal?**");
+	assert.equal(await page.getByLabel("Pilih tanggal").inputValue(), date);
+	assert.equal(
+		await page.getByRole("combobox", { name: "Durasi" }).inputValue(),
+		"2",
+	);
+	console.log("Finder OK");
 	await page.goto(`${origin}/akun/booking`);
 	await page.waitForURL("**/masuk?**");
 	await open(`/venue/${slug}/jadwal`);
@@ -210,14 +222,23 @@ try {
 					)}`,
 		);
 	await page.setViewportSize({ width: 1280, height: 850 });
+	const overflow = [];
 	for (const path of routes) {
 		await open(path.endsWith("/status") ? `${path}?booking=${booking}` : path);
 		if (path.endsWith(`/booking/${booking}`))
 			await page.getByText("Terkonfirmasi", { exact: true }).first().waitFor();
 		if (path.endsWith("/kalender"))
 			await page.getByRole("button", { name: "Booking manual" }).waitFor();
+		for (const width of [1280, 390, 320]) {
+			await page.setViewportSize({ width, height: 850 });
+			const extra = await page.evaluate(
+				() => document.documentElement.scrollWidth - innerWidth,
+			);
+			if (extra > 1) overflow.push({ path, width, extra });
+		}
+		await page.setViewportSize({ width: 1280, height: 850 });
 	}
-	console.log(routes.length, "routes rendered");
+	console.log(routes.length, "routes rendered", JSON.stringify(overflow));
 	await open("/daftar-venue");
 	const newSlug = `pilot-${id}`;
 	await page.getByLabel("Nama venue").fill(`Venue ${id.slice(0, 8)}`);
@@ -262,6 +283,7 @@ try {
 	await page.waitForURL("**/masuk");
 	assert.deepEqual(errors, []);
 	console.log("Cancellation and logout OK");
+	assert.deepEqual(overflow, []);
 } finally {
 	await browser?.close();
 	auth.close();

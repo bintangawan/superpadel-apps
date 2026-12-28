@@ -162,7 +162,7 @@ export function Overview() {
 							const reserved = active
 								.filter((booking) => booking.court === court.name)
 								.reduce((sum, booking) => sum + booking.duration, 0);
-							const opening = court.slots.length || 1;
+							const opening = court.slots.length;
 							return (
 								<div key={court.id}>
 									<div className="mb-2 flex justify-between gap-2 text-sm">
@@ -170,13 +170,16 @@ export function Overview() {
 											{court.name} · {court.type}
 										</strong>
 										<span className="text-muted">
-											{reserved}/{opening} jam
+											{opening
+												? `${reserved}/${opening} jam · ${Math.round((reserved / opening) * 100)}%`
+												: "Tutup"}
 										</span>
 									</div>
 									<progress
 										className="occupancy-progress h-2.5 w-full"
+										hidden={!opening}
 										value={reserved}
-										max={opening}
+										max={opening || 1}
 										aria-label={`Okupansi ${court.name}`}
 									/>
 								</div>

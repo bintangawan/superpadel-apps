@@ -23,7 +23,7 @@ export function Pricing() {
 						Langganan venue
 					</p>
 					<h2 className="headline-balance text-4xl font-bold leading-[1.08] tracking-[-0.055em] sm:text-5xl">
-						Pilih paket untuk venue lo.
+						Pilih paket untuk venue kamu.
 					</h2>
 					<p className="mt-4 max-w-sm leading-relaxed text-muted">
 						Satu langganan mencakup semua lapangan di satu venue.

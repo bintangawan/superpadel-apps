@@ -7,6 +7,7 @@ export function SignOut() {
 	return (
 		<Button
 			variant="ghost"
+			className="!px-2"
 			onClick={async () => {
 				try {
 					const { error } = await createSupabaseBrowserClient().auth.signOut({

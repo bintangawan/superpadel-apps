@@ -28,11 +28,15 @@ export function AccountShell({
 	return (
 		<div className="min-h-dvh">
 			<header className="border-b border-border bg-surface">
-				<div className="site-width flex min-h-[66px] items-center justify-between gap-2">
+				<div className="site-width flex flex-wrap min-h-[66px] items-center justify-between gap-2">
 					<Brand />
 					<div className="flex items-center gap-2 sm:gap-4">
-						<ActionLink href="/venue" variant="neutral" className="!px-3">
-							Booking baru
+						<ActionLink
+							href="/venue"
+							variant="neutral"
+							className="!hidden min-[430px]:!inline-flex !px-3"
+						>
+							Cari slot
 						</ActionLink>
 						<Link
 							href="/akun/profil"
@@ -45,7 +49,7 @@ export function AccountShell({
 					</div>
 				</div>
 				<nav
-					className="site-width flex gap-2 sm:gap-6"
+					className="site-width flex gap-1 overflow-x-auto sm:gap-4"
 					aria-label="Dashboard pemain"
 				>
 					{links.map(({ href, label, icon: Icon }) => {
@@ -55,7 +59,7 @@ export function AccountShell({
 								key={href}
 								aria-current={active ? "page" : undefined}
 								href={href}
-								className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 border-b-2 px-1.5 text-xs font-semibold transition-colors sm:px-3 sm:text-sm ${active ? "border-primary text-primary" : "border-transparent text-muted hover:text-primary"}`}
+								className={`flex min-h-11 shrink-0 items-center justify-center gap-1.5 border-b-2 px-1.5 text-xs font-semibold transition-colors sm:px-3 sm:text-sm ${active ? "rounded-t-xl border-primary bg-success-surface text-primary" : "border-transparent text-muted hover:text-primary"}`}
 							>
 								<Icon
 									size={15}

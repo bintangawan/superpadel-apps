@@ -51,7 +51,7 @@ export function SignIn({ next }: { next?: string }) {
 		}
 	}
 	return (
-		<main className="site-width grid min-h-[68vh] place-items-center py-9 sm:py-14">
+		<main className="auth-stage site-width grid min-h-[68vh] place-items-center py-9 sm:py-14">
 			<Surface className="w-full max-w-md p-5 sm:p-8">
 				<span className="mb-5 grid size-11 place-items-center rounded-lg bg-success-surface text-primary">
 					<Mail size={21} aria-hidden="true" />
@@ -60,8 +60,8 @@ export function SignIn({ next }: { next?: string }) {
 					title="Masuk ke SuperPadel"
 					description={
 						next?.startsWith("/checkout")
-							? "Verifikasi email untuk melanjutkan pilihan booking lo."
-							: "Akses booking, paket, dan pengaturan akun lo."
+							? "Verifikasi email untuk melanjutkan pilihan booking kamu."
+							: "Akses booking, paket, dan pengaturan akun kamu."
 					}
 				/>
 				<form onSubmit={submit} className="grid gap-4">
@@ -80,7 +80,7 @@ export function SignIn({ next }: { next?: string }) {
 						Lanjut dengan email <ArrowRight size={16} aria-hidden="true" />
 					</Button>
 					<p className="text-xs leading-relaxed text-muted">
-						Kami akan mengirim kode sekali pakai ke email lo.
+						Kami akan mengirim kode sekali pakai ke email kamu.
 					</p>
 				</form>
 				<div className="mt-5 border-t border-border pt-4 text-sm text-muted">
@@ -144,7 +144,7 @@ export function Verify({ next }: { next?: string }) {
 		void verify(String(new FormData(event.currentTarget).get("code")));
 	}
 	return (
-		<main className="site-width grid min-h-[68vh] place-items-center py-8">
+		<main className="auth-stage site-width grid min-h-[68vh] place-items-center py-8">
 			<Surface className="w-full max-w-md p-5 sm:p-8">
 				<span className="mb-5 grid size-11 place-items-center rounded-lg bg-success-surface text-primary">
 					<ShieldCheck size={22} aria-hidden="true" />

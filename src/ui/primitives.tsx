@@ -20,7 +20,7 @@ const buttonStyles = {
 type Variant = keyof typeof buttonStyles;
 
 function buttonClass(variant: Variant, className: string) {
-	return `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${buttonStyles[variant]} ${className}`;
+	return `action inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${buttonStyles[variant]} ${className}`;
 }
 
 export function ActionLink({
@@ -75,7 +75,7 @@ export function Badge({
 }) {
 	return (
 		<span
-			className={`inline-flex w-fit items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold ${tones[tone]}`}
+			className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${tones[tone]}`}
 		>
 			<span
 				className="size-1.5 shrink-0 rounded-full bg-current"
@@ -113,7 +113,7 @@ export function Surface({
 }) {
 	return (
 		<section
-			className={`rounded-xl border border-border bg-surface ${className}`}
+			className={`panel rounded-2xl border border-border bg-surface ${className}`}
 		>
 			{children}
 		</section>
@@ -132,10 +132,10 @@ export function PageTitle({
 	children?: ReactNode;
 }) {
 	return (
-		<header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+		<header className="mb-6 flex flex-wrap items-end justify-between gap-4">
 			<div className="min-w-0">
 				{children}
-				<h1 className="text-[clamp(1.75rem,4vw,2.5rem)] font-bold leading-tight tracking-[-0.045em]">
+				<h1 className="text-[clamp(1.75rem,3.5vw,2.4rem)] font-bold leading-tight tracking-[-0.045em]">
 					{title}
 				</h1>
 				{description && (
@@ -208,7 +208,7 @@ export function Metric({
 	trend?: "up" | "down";
 }) {
 	return (
-		<Surface className="min-w-0 p-4 sm:p-5">
+		<Surface className="metric min-w-0 p-4 sm:p-5">
 			<p className="text-sm font-medium text-muted">{label}</p>
 			<p className="mt-2 break-words text-[clamp(1.15rem,3vw,1.8rem)] font-bold leading-tight tracking-tight tabular-nums">
 				{value}

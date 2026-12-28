@@ -107,10 +107,10 @@ export function AdminShell({
 		);
 	const display = platform ? "Admin platform" : (name ?? slug);
 	return (
-		<div className="min-h-dvh lg:grid lg:grid-cols-[235px_minmax(0,1fr)]">
+		<div className="min-h-dvh lg:grid lg:grid-cols-[250px_minmax(0,1fr)]">
 			<aside
 				id="dashboard-navigation"
-				className={`bg-[#143a31] text-white lg:sticky lg:top-0 lg:block lg:h-dvh lg:overflow-y-auto ${open ? "block" : "hidden"}`}
+				className={`dashboard-nav text-white lg:sticky lg:top-0 lg:block lg:h-dvh lg:overflow-y-auto ${open ? "block" : "hidden"}`}
 			>
 				<div className="px-4 pb-5 pt-5 lg:px-5">
 					<div className="mb-5 flex items-center justify-between">
@@ -136,17 +136,18 @@ export function AdminShell({
 					>
 						{groups.map((group) => (
 							<div key={group.title}>
-								<p className="mb-1.5 px-2 text-[11px] font-semibold tracking-wide text-[#b8d4c7]">
+								<p className="mb-1.5 px-2 text-[11px] font-semibold tracking-[.13em] uppercase text-[#b8d4c7]">
 									{group.title}
 								</p>
 								<div className="grid gap-0.5">
 									{group.links.map(({ path: suffix, name, icon: Icon }) => (
 										<Link
 											key={name}
+											prefetch={false}
 											href={base + suffix}
 											onClick={() => setOpen(false)}
 											aria-current={active?.name === name ? "page" : undefined}
-											className={`flex min-h-10 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-semibold transition-colors ${active?.name === name ? "bg-lime text-[#17372b]" : "text-white/90 hover:bg-white/10"}`}
+											className={`flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-[13px] font-semibold transition-colors ${active?.name === name ? "bg-lime text-[#17372b]" : "text-white/90 hover:bg-white/10"}`}
 										>
 											<Icon size={17} className="shrink-0" aria-hidden="true" />
 											{name}
@@ -166,7 +167,7 @@ export function AdminShell({
 				</div>
 			</aside>
 			<div className="min-w-0">
-				<header className="flex min-h-[61px] flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border bg-surface px-3 py-2 sm:px-7">
+				<header className="flex min-h-[70px] flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border bg-surface px-3 py-2 sm:px-7">
 					<div className="flex min-w-0 items-center gap-2 sm:gap-3">
 						<Button
 							type="button"

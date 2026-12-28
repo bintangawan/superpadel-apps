@@ -51,7 +51,12 @@ export function AccountBookings() {
 		<>
 			<PageTitle
 				title="Booking saya"
-				description="Kelola jadwal main dan pembayaran lo."
+				description={
+					list.filter((b) => b.status === "Terkonfirmasi").length +
+					" terkonfirmasi · " +
+					list.filter((b) => b.status === "Menunggu bayar").length +
+					" menunggu pembayaran"
+				}
 				action={
 					<ActionLink href="/venue">
 						Cari slot <ArrowRight size={16} aria-hidden="true" />

@@ -20,7 +20,6 @@ export function VenuePage({ slug, today }: { slug: string; today: string }) {
 			date: today,
 			duration: 1,
 		}),
-		retry: 1,
 	});
 	if (!query.data)
 		return (
@@ -50,7 +49,7 @@ export function VenuePage({ slug, today }: { slug: string; today: string }) {
 			<section className="relative isolate flex min-h-[365px] items-end overflow-hidden rounded-2xl bg-[#123d33] p-5 text-white sm:min-h-[470px] sm:p-10">
 				{cover && (
 					<Image
-						unoptimized
+						unoptimized={!cover.startsWith("/courts/")}
 						src={cover}
 						alt={venueName}
 						fill
@@ -93,7 +92,13 @@ export function VenuePage({ slug, today }: { slug: string; today: string }) {
 					<div className="mb-4">
 						<h2 className="text-2xl font-bold tracking-tight">Lapangan</h2>
 						<p className="mt-1 text-sm text-muted">
-							{courts.length} lapangan aktif
+							{courts.length} lapangan aktif ·{" "}
+							{courts.reduce(
+								(n, c) =>
+									n + c.slots.filter((s) => s.status === "Tersedia").length,
+								0,
+							)}{" "}
+							slot satu jam tersedia hari ini
 						</p>
 					</div>
 					<div className="grid gap-3 sm:grid-cols-2">
@@ -102,7 +107,8 @@ export function VenuePage({ slug, today }: { slug: string; today: string }) {
 								<div className="relative aspect-video bg-[#17382e]">
 									{court.image && (
 										<Image
-											unoptimized
+											sizes="(max-width: 767px) 100vw, 450px"
+											unoptimized={!court.image.startsWith("/courts/")}
 											src={court.image}
 											alt={court.name}
 											fill
