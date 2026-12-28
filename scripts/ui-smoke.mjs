@@ -173,6 +173,10 @@ try {
 	await open("/masuk?next=%2Fakun%2Fprofil");
 	await page.getByRole("link", { name: "Daftar sekarang" }).click();
 	await page.waitForURL("**/daftar?**");
+	await page.getByRole("button", { name: "Buat akun" }).click();
+	await page.locator("form input[aria-invalid=true]").nth(4).waitFor();
+	assert.equal(await page.locator("form input:required").count(), 5);
+	assert.equal(signupCount, 0);
 	await page.locator('[name="displayName"]').fill(" Sari Putri ");
 	await page.locator('[name="email"]').fill(player.email);
 	await page.locator('[name="phone"]').fill("0812-3456-7890");

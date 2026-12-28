@@ -5,15 +5,17 @@ import { Field, inputClass } from "@/ui/primitives";
 export function Password({
 	name = "password",
 	login = false,
+	error,
 }: {
 	name?: "password" | "confirmPassword";
 	login?: boolean;
+	error?: string;
 }) {
 	const [visible, setVisible] = useState(false);
 	const label = name === "password" ? "Kata sandi" : "Konfirmasi kata sandi";
 	return (
 		<div className="relative min-w-0">
-			<Field label={label}>
+			<Field label={label} markRequired={!login} error={error}>
 				<input
 					type={visible ? "text" : "password"}
 					name={name}
@@ -32,7 +34,7 @@ export function Password({
 				/>
 			</Field>
 			<button
-				className="absolute bottom-0 right-0 grid size-11 place-items-center rounded-lg text-muted hover:text-primary"
+				className="absolute top-[1.625rem] right-0 grid size-11 place-items-center rounded-lg text-muted hover:text-primary"
 				type="button"
 				aria-label={
 					(visible ? "Sembunyikan " : "Tampilkan ") + label.toLowerCase()

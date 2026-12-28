@@ -38,7 +38,7 @@ export const registration = details
 			.min(8, "Kata sandi minimal 8 karakter.")
 			.max(128, "Kata sandi maksimal 128 karakter.")
 			.refine((v) => v.trim().length > 0, "Kata sandi tidak boleh kosong."),
-		confirmPassword: z.string(),
+		confirmPassword: z.string().min(1, "Konfirmasi kata sandi wajib diisi."),
 	})
 	.refine((v) => v.password === v.confirmPassword, {
 		path: ["confirmPassword"],

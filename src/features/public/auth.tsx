@@ -34,9 +34,15 @@ function requestVerification(email: string, signup: boolean, next?: string) {
 		authHref("/verifikasi", next) + (signup ? "&mode=daftar" : ""),
 	);
 }
-function Email() {
+function Email({
+	register = false,
+	error,
+}: {
+	register?: boolean;
+	error?: string;
+}) {
 	return (
-		<Field label="Email">
+		<Field label="Email" markRequired={register} error={error}>
 			<input
 				className={inputClass}
 				type="email"
@@ -50,6 +56,7 @@ function Email() {
 	);
 }
 export function Register({ next }: { next?: string }) {
+	const [errors, setErrors] = useState<Record<string, string>>({});
 	const [busy, setBusy] = useState(false),
 		[error, setError] = useState("");
 	async function submit(event: FormEvent<HTMLFormElement>) {
@@ -61,8 +68,9 @@ export function Register({ next }: { next?: string }) {
 		try {
 			const result = await registerPlayer(new FormData(form));
 			if (result.state === "invalid" || result.state === "error") {
-				setError(result.message);
+				if (result.state === "error") setError(result.message);
 				if (result.state === "invalid") {
+					setErrors({ [result.field]: result.message });
 					const input = form.elements.namedItem(result.field);
 					if (input instanceof HTMLInputElement) input.focus();
 				}
@@ -95,9 +103,39 @@ export function Register({ next }: { next?: string }) {
 					method="post"
 					onSubmit={submit}
 					className="grid min-w-0 gap-4"
-					onChange={() => setError("")}
+					onInvalid={(event) => {
+						event.preventDefault();
+						const field = event.target;
+						if (!(field instanceof HTMLInputElement)) return;
+						const message = field.validity.valueMissing
+							? "Kolom ini wajib diisi."
+							: field.type === "email"
+								? "Periksa alamat email kamu."
+								: field.validity.tooShort
+									? "Kata sandi minimal 8 karakter."
+									: "Periksa kembali isian.";
+						setErrors((current) => ({ ...current, [field.name]: message }));
+						if (field === event.currentTarget.querySelector(":invalid"))
+							field.focus();
+					}}
+					onChange={(event) => {
+						setError("");
+						const field = event.target;
+						if (field instanceof HTMLInputElement)
+							setErrors((current) => ({
+								...current,
+								[field.name]: "",
+								...(field.name === "password" ? { confirmPassword: "" } : {}),
+							}));
+					}}
 				>
-					<Field label="Nama lengkap">
+					<p className="text-xs text-muted">
+						<span className="font-bold text-danger" aria-hidden="true">
+							*
+						</span>{" "}
+						Semua kolom wajib diisi.
+					</p>
+					<Field label="Nama lengkap" markRequired error={errors.displayName}>
 						<input
 							className={inputClass}
 							name="displayName"
@@ -107,8 +145,13 @@ export function Register({ next }: { next?: string }) {
 							placeholder="Nama kamu"
 						/>
 					</Field>
-					<Email />
-					<Field label="Nomor WhatsApp" hint="Gunakan awalan 08 atau +62.">
+					<Email register error={errors.email} />
+					<Field
+						markRequired
+						error={errors.phone}
+						label="Nomor WhatsApp"
+						hint="Gunakan awalan 08 atau +62."
+					>
 						<input
 							type="tel"
 							inputMode="tel"
@@ -120,8 +163,8 @@ export function Register({ next }: { next?: string }) {
 							placeholder="0812 3456 7890"
 						/>
 					</Field>
-					<Password />
-					<Password name="confirmPassword" />
+					<Password error={errors.password} />
+					<Password name="confirmPassword" error={errors.confirmPassword} />
 					{error && <Notice tone="danger">{error}</Notice>}
 					<Button type="submit" disabled={busy}>
 						{busy ? "Mendaftarkan…" : "Buat akun"}

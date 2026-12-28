@@ -38,3 +38,12 @@ test("registrasi menolak isian tidak valid dan konfirmasi berbeda", () => {
 		assert.equal(registration.safeParse({ ...input, ...bad }).success, false);
 	}
 });
+
+test("kelima kolom registrasi wajib diisi", () => {
+	for (const field of Object.keys(input)) {
+		const missing: Record<string, string> = { ...input };
+		delete missing[field];
+		for (const data of [missing, { ...input, [field]: "" }])
+			assert.equal(registration.safeParse(data).success, false, field);
+	}
+});

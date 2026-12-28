@@ -256,24 +256,50 @@ export function KeyValues({
 
 export function Field({
 	label,
+	error,
+	markRequired,
 	children,
 	hint,
 }: {
 	label: string;
-	children: ReactElement<{ id?: string; "aria-describedby"?: string }>;
+	error?: string;
+	markRequired?: boolean;
+	children: ReactElement<{
+		id?: string;
+		"aria-describedby"?: string;
+		"aria-invalid"?: boolean;
+	}>;
 	hint?: string;
 }) {
 	const generatedId = useId();
 	const id = children.props.id ?? generatedId;
 	return (
 		<div className="grid gap-1.5 text-sm font-semibold">
-			<label htmlFor={id}>{label}</label>
+			<label htmlFor={id}>
+				{label}
+				{markRequired && (
+					<span aria-hidden="true" className="ml-1 text-danger">
+						*
+					</span>
+				)}
+			</label>
 			{cloneElement(children, {
 				id,
-				"aria-describedby": hint
-					? `${id}-hint`
-					: children.props["aria-describedby"],
+				"aria-invalid": error ? true : children.props["aria-invalid"],
+				"aria-describedby":
+					[
+						children.props["aria-describedby"],
+						hint && `${id}-hint`,
+						error && `${id}-error`,
+					]
+						.filter(Boolean)
+						.join(" ") || undefined,
 			})}
+			{error && (
+				<span id={`${id}-error`} className="text-xs font-medium text-danger">
+					{error}
+				</span>
+			)}
 			{hint && (
 				<span
 					id={`${id}-hint`}
