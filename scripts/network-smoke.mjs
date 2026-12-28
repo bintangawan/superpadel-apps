@@ -5,8 +5,7 @@ const browser = await chromium.launch({
 });
 try {
 	const page = await browser.newPage();
-	const origin =
-		"http://127.0.0.1:" + (process.env.TEST_PORT === "3011" ? "3011" : "3000");
+	const origin = `http://127.0.0.1:${process.env.TEST_PORT === "3011" ? "3011" : "3000"}`;
 	const api = "**/api/trpc/catalog.directory**";
 	for (const failure of ["offline", "timeout"]) {
 		let calls = 0;
@@ -18,7 +17,7 @@ try {
 			}
 			// Otherwise deliberately stall the request until boundedFetch aborts.
 		});
-		await page.goto(origin + "/venue", { waitUntil: "domcontentloaded" });
+		await page.goto(`${origin}/venue`, { waitUntil: "domcontentloaded" });
 		const button = page.getByRole("button", { name: "Coba lagi" }).first();
 		await button.waitFor({ timeout: 21000 });
 		assert.equal(calls, 1);

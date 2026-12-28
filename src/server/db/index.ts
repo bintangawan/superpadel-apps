@@ -15,17 +15,20 @@ function connectDatabase() {
 	const client = postgres(url, {
 		max: 3,
 		connect_timeout: 8,
-		idle_timeout: 30,
+		idle_timeout: 20,
+		queue_timeout: 5,
+		query_timeout: 10,
+		keep_alive: 10,
 		prepare: false,
 	});
 	return drizzle(client, { schema });
 }
 
 const runtime = globalThis as typeof globalThis & {
-	superpadelDatabase?: ReturnType<typeof connectDatabase>;
+	superpadelPool?: ReturnType<typeof connectDatabase>;
 };
 
 export function getDatabase() {
-	runtime.superpadelDatabase ??= connectDatabase();
-	return runtime.superpadelDatabase;
+	runtime.superpadelPool ??= connectDatabase();
+	return runtime.superpadelPool;
 }
