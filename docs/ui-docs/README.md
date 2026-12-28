@@ -4,9 +4,19 @@
 
 1. Isi empat field di .env sesuai [README](../../README.md). Jalankan npm run env:check, npm run db:check, lalu npm run db:migrate. Jalankan npm run db:seed hanya untuk proyek pilot. Seeder membuat Rally Padel Kemang dengan dua lapangan, tarif dasar dan malam, akses uji 30 hari dan opsi bayar di venue. Pengulangan tidak mengubah venue lama dan tidak memperpanjang trial.
 2. Aktifkan provider email dan izin pendaftaran bila dibutuhkan. Di Authentication → Email Templates sertakan `{{ .Token }}` di Magic Link dan Confirm signup. Atur Site URL sesuai origin. Login kode memakai tab yang sama. Periksa konfigurasi SMTP dan batas pengiriman sebelum rilis.
-3. Buka /masuk, masukkan email dan verifikasi kode. Profil dibuat ketika halaman privat pertama dibuka. Untuk venue yang sudah memiliki pemilik, buka halaman Staf dan buat tautan undangan. Lihat [panduan akses awal](../operations.md#venue-contoh-dan-akses-awal) untuk venue hasil seed.
+3. Pemain baru membuka /daftar dan memverifikasi email. Pengguna lama membuka /masuk dengan kata sandi atau kode email. Profil dibuat ketika halaman privat pertama dibuka. Untuk venue yang sudah memiliki pemilik, buka halaman Staf dan buat tautan undangan. Lihat [panduan akses awal](../operations.md#venue-contoh-dan-akses-awal) untuk venue hasil seed.
 
-Lihat [seluruh 38 rute beserta role dan prosedur terkait](routes.md).
+Lihat [seluruh 39 rute beserta role dan prosedur terkait](routes.md).
+
+## Pendaftaran pemain
+
+1. Buka **Daftar** di header desktop, **Daftar pemain** di menu seluler atau **Daftar sekarang** dari halaman masuk. Saat datang dari checkout, gunakan tautan di formulir untuk mempertahankan tujuan.
+2. Isi nama lengkap, email, WhatsApp Indonesia, kata sandi dan konfirmasi. Kata sandi harus sama persis dan sepanjang 8–128 karakter. Tombol mata mengatur visibilitas masing-masing kolom.
+3. Saat konfirmasi email aktif, gunakan kode dari email di tab yang sama. Gunakan **Kirim ulang** bila diperlukan. Jika konfirmasi otomatis aktif dan Supabase memberi sesi, aplikasi langsung membuka tujuan.
+4. Cek nama dan nomor di **Profil**. Nomor disimpan dengan awalan +62. Pengisian nomor tidak mengaktifkan persetujuan pengingat.
+5. Untuk akun lama yang memakai OTP, pilih **Masuk dengan kode email**. Login OTP tidak membuat akun baru. Hak admin platform ditetapkan manual. Pendaftaran pemain tidak memberi hak tim venue.
+
+Scrollbar mengikuti tema hijau dengan lebar dan tinggi 6 piksel pada browser yang mendukung pseudo-elemen WebKit. Browser lain memakai mode thin bila tersedia. Pengaturan kontras paksa mengikuti sistem.
 
 ## Halaman yang terhubung
 
@@ -15,7 +25,7 @@ Lihat [seluruh 38 rute beserta role dan prosedur terkait](routes.md).
 | / | Pemilih venue, tanggal lokal dan durasi. Kartu lapangan menampilkan slot satu jam hari ini dan tarif terendah yang masih tersedia. Foto utama adalah ilustrasi promosi, foto lapangan mengikuti data venue |
 | /venue | Cari berdasarkan nama atau alamat venue yang dipublikasikan |
 | /venue/rally-padel-kemang dan /jadwal di bawahnya | Profil, lapangan, harga PostgreSQL, tanggal, durasi, filter dan slot. Jadwal diperbarui setiap 30 detik |
-| /masuk dan /verifikasi | OTP email Supabase. Pilihan jadwal kembali melalui next setelah verifikasi |
+| /daftar, /masuk dan /verifikasi | Registrasi, login kata sandi dan OTP email Supabase. Pilihan jadwal kembali melalui next setelah verifikasi |
 | /checkout/sewa | Verifikasi akun, cek harga dan metode, konfirmasi transaksi |
 | /checkout/sewa/status?booking=UUID | Status dari server, instruksi transfer bila aktif dan bukti yang bisa diunduh |
 | /akun/booking dan /akun/booking/[id] | Filter, riwayat, rincian, pindah jadwal dan pembatalan sesuai kebijakan |

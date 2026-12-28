@@ -1,6 +1,6 @@
 # Peta halaman dan akses
 
-Daftar ini mengikuti 38 berkas `page.tsx` dalam [App Router](../../src/app). Nama dalam kurung siku merupakan parameter URL. Kolom terakhir menunjukkan sumber utama atau aksi yang tersedia. Lihat [kontrak API](../api-docs/README.md) untuk metode, input dan batas akses.
+Daftar ini mengikuti 39 berkas `page.tsx` dalam [App Router](../../src/app). Nama dalam kurung siku merupakan parameter URL. Kolom terakhir menunjukkan sumber utama atau aksi yang tersedia. Lihat [kontrak API](../api-docs/README.md) untuk metode, input dan batas akses.
 
 **Pemain** berarti akun dengan email terverifikasi. **Tim** mencakup staf dan pemilik venue yang bersangkutan. **Platform** memerlukan hak admin platform. Peran platform tidak otomatis memberi keanggotaan tim venue. Halaman checkout memeriksa identitas, lalu server memeriksa hak atas transaksi.
 
@@ -11,7 +11,8 @@ Daftar ini mengikuti 38 berkas `page.tsx` dalam [App Router](../../src/app). Nam
 | `/venue/[slug]` | Publik | Profil, fasilitas, aturan dan lapangan | `publicVenue.availability` |
 | `/venue/[slug]/jadwal` | Publik | Filter jam, tipe, tanggal dan durasi | `publicVenue.availability` |
 | `/venue/[slug]/paket` | Publik | Produk keanggotaan aktif | `catalog.packages` |
-| `/masuk` | Publik | Minta kode email | Supabase signInWithOtp |
+| `/daftar` | Publik | Buat akun pemain dan lanjutkan verifikasi | Server Action registerPlayer, Supabase signUp |
+| `/masuk` | Publik | Masuk dengan kata sandi atau kode email | Supabase signInWithPassword, signInWithOtp |
 | `/verifikasi` | Publik | Konfirmasi kode dan lanjutkan tujuan | Supabase verifyOtp |
 | `/akses` | Publik | Sesi berakhir atau akses ditolak | Halaman informasi |
 | `/daftar-venue` | Pemain | Buat draf venue, kepemilikan dan invoice | `commerce.register` |

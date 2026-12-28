@@ -7,7 +7,7 @@
 | Memahami tujuan produk dan batas pilot | [PRD](../PRD.md), [kebutuhan](../NEEDS.md), [brief desain](../STITCH.md) |
 | Menjalankan aplikasi | [Konfigurasi environment](../README.md#supabase-auth), [migrasi, seed dan diagnosis](operations.md) |
 | Mengubah kode | [Arsitektur, alur reservasi dan penerapan SOLID](architecture.md) |
-| Menelusuri akses dan navigasi | [Peta 38 halaman](ui-docs/routes.md), [alur pengguna](ui-docs/README.md) |
+| Menelusuri akses dan navigasi | [Peta 39 halaman](ui-docs/routes.md), [alur pengguna](ui-docs/README.md) |
 | Mengintegrasikan API | [Referensi tRPC](api-docs/README.md), [koleksi Postman](api-docs/superpadel.postman_collection.json) |
 | Mengulang pengujian | [Setup browser terisolasi](ui-docs/README.md#mengulang-tes-browser-lokal-di-windows), [uji jaringan dan performa](ui-docs/README.md#pemeriksaan-responsif-dan-jaringan) |
 
@@ -27,8 +27,8 @@ Lihat [kontrak API](api-docs/README.md) dan [alur UI](ui-docs/README.md). Tagiha
 ## Hasil verifikasi 28 Desember 2026
 
 - TypeScript, Biome, Drizzle Kit dan production build berhasil. Mesin uji menggunakan Node 26.12.1. Target proyek tetap Node 24.
-- PostgreSQL lokal lulus empat kelompok uji, termasuk dua permintaan serentak, harga berubah, kepemilikan, kedaluwarsa hold, rollback, DP, pelunasan dan lepas blokir, serta dua booking bersamaan yang mencoba memakai saldo paket yang sama.
-- Playwright berhasil memuat 38 rute dengan PostgreSQL lokal dan simulator Auth. Alur yang lulus mencakup checkout, aktivasi dan pemakaian paket, pendaftaran venue beserta tagihan, booking manual staf sampai lunas, pembatalan dan logout.
+- Enam tes unit dan integrasi lulus dengan PostgreSQL lokal, termasuk dua permintaan serentak, harga berubah, kepemilikan, kedaluwarsa hold, rollback, DP, pelunasan dan lepas blokir, serta dua booking bersamaan yang mencoba memakai saldo paket yang sama.
+- Playwright berhasil memuat 39 rute dengan PostgreSQL lokal dan simulator Auth. Alur yang lulus mencakup registrasi pemain, validasi profil tanpa akses admin, pengiriman ulang kode simulasi, login password, checkout, aktivasi dan pemakaian paket, pendaftaran venue beserta tagihan, booking manual staf sampai lunas, pembatalan dan logout.
 - Postman lulus 11 dari 11 pemeriksaan ke Next.js dev dengan Supabase asli. Endpoint pengaturan Supabase mengonfirmasi provider email aktif. Pengiriman OTP nyata dan hak akses akun nyata masih memerlukan verifikasi terpisah.
 
 ## Audit UI dan performa beranda
@@ -42,11 +42,11 @@ Pada build produksi lokal dengan data publik Supabase, tiga pengukuran per lebar
 
 Keenam kunjungan masing-masing memuat direktori satu kali. Tidak ada respons HTTP gagal yang terdeteksi. LCP mengukur elemen terbesar di layar, sedangkan direktori dan jadwal dimuat terpisah. Durasi permintaan direktori berkisar 277–919 ms dan jadwal 358–448 ms. Hasil ini belum mewakili perangkat fisik, trafik bersamaan atau jaringan produksi.
 
-Pengujian terisolasi memeriksa 38 rute pada tiga lebar layar tanpa overflow horizontal pada dokumen. Simulasi kehilangan koneksi dan request yang tertahan lulus. Lihat [cara mengulang pemeriksaan](ui-docs/README.md#pemeriksaan-responsif-dan-jaringan).
+Pengujian terisolasi memeriksa 39 rute pada tiga lebar layar tanpa overflow horizontal pada dokumen. Simulasi kehilangan koneksi dan request yang tertahan lulus. Lihat [cara mengulang pemeriksaan](ui-docs/README.md#pemeriksaan-responsif-dan-jaringan).
 
 ## Riwayat perubahan berdasarkan pekerjaan
 
-Gunakan `git show --stat <hash>` untuk melihat cakupan sebuah commit. Tabel ini mencatat implementasi hingga audit performa pada 28 Desember 2026.
+Gunakan `git show --stat <hash>` untuk melihat cakupan sebuah commit. Tabel ini mencatat implementasi hingga registrasi pemain pada 28 Desember 2026.
 
 | Pekerjaan | Commit | Hasil |
 | --- | --- | --- |
@@ -61,6 +61,8 @@ Gunakan `git show --stat <hash>` untuk melihat cakupan sebuah commit. Tabel ini 
 | Ketahanan koneksi | 01a0741, 9f9f81e | Pemulihan jaringan dan batas waktu database |
 | Desain ulang | 71046cb, 8cc5fce | Pencarian, tampilan responsif, metrik dan draf pengingat |
 | Audit performa | fc06238 | Skrip pengukuran dan hasil awal |
+| Registrasi pemain | 7345a81, 6816893, 1bad609 | Validasi server, profil pemain, login password, verifikasi email dan tes browser |
+| Scrollbar | 3f01548 | Warna dan ukuran scrollbar mengikuti tema |
 
 ### Konvensi commit
 

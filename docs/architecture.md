@@ -16,7 +16,7 @@ sequenceDiagram
     R->>D: Baca jam, tarif dan alokasi
     R-->>U: Slot dan harga
     opt Belum masuk
-        U->>A: Minta dan verifikasi OTP
+        U->>A: Masuk dengan kata sandi atau OTP
         A-->>U: Sesi
     end
     U->>R: booking.createCheckout

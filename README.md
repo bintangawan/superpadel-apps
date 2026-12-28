@@ -71,4 +71,6 @@ Migrasi 0004 menambahkan katalog harga langganan dan metadata venue, lapangan, p
 
 Jalankan `npm test` dengan TEST_DATABASE_URL lokal untuk mengaktifkan uji integrasi PostgreSQL. Ikuti [panduan pengujian browser](docs/ui-docs/README.md) untuk menjalankan `npm run test:ui` dalam lingkungan terpisah.
 
+Pemain baru dapat [mendaftar](http://localhost:3000/daftar) dengan nama, email, WhatsApp dan kata sandi. [Masuk](http://localhost:3000/masuk) mendukung kata sandi atau kode email untuk akun lama. Hak admin platform diberikan manual.
+
 Aktifkan provider email Supabase. Sertakan `{{ .Token }}` dalam template Magic Link dan Confirm signup agar pengguna menerima kode OTP. Gunakan tab yang sama selama verifikasi. Lihat [panduan UI](docs/ui-docs/README.md) dan [kontrak API](docs/api-docs/README.md).

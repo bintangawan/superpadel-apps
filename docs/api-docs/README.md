@@ -4,7 +4,11 @@ Gunakan [router](../../src/server/trpc/router.ts) sebagai sumber tipe dan [kolek
 
 ## Identitas dan akses
 
-Browser meminta kode email lewat Supabase signInWithOtp, lalu memanggil verifyOtp dengan type email. Proxy menyegarkan cookie. Pada setiap request privat, server memanggil auth.getUser dan memeriksa email_confirmed_at. Context tRPC memakai hasil yang sama untuk satu batch. Server menentukan pemilik dari sesi, bukan dari parameter pengguna. Query daftar dan detail selalu membatasi ID pemain atau keanggotaan venue. Layout platform memeriksa profiles.platform_admin. Jangan memberi role elevated kepada akun yang baru mendaftar.
+[Server Action registerPlayer](../../src/server/register-player.ts) menerima FormData dari /daftar. [Validator](../../src/lib/player-registration.ts) memeriksa displayName, email, phone, password dan confirmPassword. Hanya displayName dan phone diteruskan sebagai metadata profil ke Supabase signUp. Konfirmasi kata sandi dipakai untuk validasi. Password dikelola Supabase Auth. Nilai role dari formulir atau metadata tidak menentukan hak akses.
+
+Setelah sesi terverifikasi, requirePlayer menginisialisasi profil yang belum ada dari metadata yang divalidasi ulang. Profil tersimpan tidak ditimpa saat login. Tabel profiles yang sudah ada mencukupi tanpa migrasi tambahan.
+
+Login mendukung signInWithPassword dan signInWithOtp dengan shouldCreateUser bernilai false. Pengiriman ulang verifikasi pendaftaran memakai resend dengan tipe signup. Browser memverifikasi kode menggunakan verifyOtp dengan tipe email. Proxy menyegarkan cookie. Pada setiap request privat, server memanggil auth.getUser dan memeriksa email_confirmed_at. Context tRPC memakai hasil yang sama untuk satu batch. Server menentukan pemilik dari sesi, bukan dari parameter pengguna. Query daftar dan detail selalu membatasi ID pemain atau keanggotaan venue. Layout platform memeriksa profiles.platform_admin. Jangan memberi role elevated kepada akun yang baru mendaftar.
 
 | Prosedur | Metode | Input dan efek |
 | --- | --- | --- |
