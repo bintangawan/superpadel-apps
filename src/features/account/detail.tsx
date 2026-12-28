@@ -27,6 +27,7 @@ const labels: Record<string, string> = {
 	completed: "Selesai",
 	no_show: "No-show",
 	paid: "Lunas",
+	partial: "DP diterima",
 	unpaid: "Belum lunas",
 };
 export function label(value: string) {
@@ -100,18 +101,19 @@ function Receipt({ b, staff }: { b: Row; staff: boolean }) {
 	const session = `${dateLabel(b.date, true)} · ${timeLabel(b.start)}–${timeLabel(b.start + duration)} ${b.timezone}`;
 	const rows = [
 		{ label: "Kode", value: b.code },
+		...(staff && b.contact ? [{ label: "Kontak", value: b.contact }] : []),
 		{ label: "Venue", value: b.venue },
 		{ label: "Lapangan", value: b.court },
 		{ label: "Jadwal", value: session },
 		{ label: "Pembayaran", value: label(b.payment) },
 		{ label: "Total", value: rupiah(b.amount) },
-		{ label: "Dibayar", value: rupiah(b.payment === "paid" ? b.amount : 0) },
+		{ label: "Dibayar", value: rupiah(b.paid) },
 		{
 			label: "Sisa tagihan",
 			value: rupiah(
 				b.payment === "paid" || ["expired", "cancelled"].includes(b.status)
 					? 0
-					: b.amount,
+					: b.amount - b.paid,
 			),
 		},
 		{ label: "Batas perubahan", value: `${b.cutoff} jam sebelum sesi` },
@@ -186,7 +188,10 @@ function Receipt({ b, staff }: { b: Row; staff: boolean }) {
 							{b.timezone}
 						</Notice>
 					)}
-					{active && b.payment !== "paid" && (
+					{active && b.payment === "partial" && staff && (
+						<Button onClick={() => setAction("paid")}>Catat pelunasan</Button>
+					)}
+					{active && b.payment !== "paid" && b.payment !== "partial" && (
 						<>
 							{b.status === "confirmed" && (
 								<Button onClick={() => setAction("move")}>Pindah jadwal</Button>

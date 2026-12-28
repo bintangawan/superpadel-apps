@@ -63,17 +63,15 @@ test("isolasi akun, bentrok, idempotensi, rollback, pembayaran dan kalender", {
 		.values({ venueId, name: "Indoor", baseRate: 100 })
 		.returning();
 	const courtId = court.id;
-	await db
-		.insert(schema.hours)
-		.values(
-			Array.from({ length: 7 }, (_, weekday) => ({
-				venueId,
-				courtId,
-				weekday,
-				opens: 420,
-				closes: 1380,
-			})),
-		);
+	await db.insert(schema.hours).values(
+		Array.from({ length: 7 }, (_, weekday) => ({
+			venueId,
+			courtId,
+			weekday,
+			opens: 420,
+			closes: 1380,
+		})),
+	);
 	const date = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
 	const input = {
 		slug,
@@ -138,6 +136,7 @@ test("isolasi akun, bentrok, idempotensi, rollback, pembayaran dan kalender", {
 		key: crypto.randomUUID(),
 		source: "phone",
 		customer: "Tes",
+		paid: 30,
 	});
 	assert.equal((await mine.detail(hold)).status, "expired");
 	await admin.update({ ...manual, slug, action: "paid", reason: "kasir" });
@@ -146,4 +145,8 @@ test("isolasi akun, bentrok, idempotensi, rollback, pembayaran dan kalender", {
 		{ code: "CONFLICT" },
 	);
 	assert.equal((await admin.list({ slug, id: manual.id }))[0].payment, "paid");
+	assert.equal((await admin.list({ slug, id: manual.id }))[0].paid, 100);
+	const [blocked] = await admin.blocks({ slug, date });
+	await admin.unblock({ slug, id: blocked.id });
+	assert.equal((await admin.blocks({ slug, date })).length, 0);
 });

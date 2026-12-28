@@ -12,7 +12,11 @@ export default async function Layout({
 	const { venueSlug } = await params;
 	const venue = await requireVenue(venueSlug);
 	return (
-		<AdminShell slug={venueSlug} name={venue.name}>
+		<AdminShell
+			staff={venue.role === "staff"}
+			slug={venueSlug}
+			name={venue.name}
+		>
 			{children}
 		</AdminShell>
 	);

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import "server-only";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
@@ -27,7 +28,7 @@ export async function requirePlayer(next: string) {
 	return profile;
 }
 
-export async function requireVenue(slug: string) {
+export const requireVenue = cache(async (slug: string) => {
 	const user = await requirePlayer(`/admin/${slug}`);
 	const [venue] = await getDatabase()
 		.select({ name: venues.name, role: venueMembers.role })
@@ -36,4 +37,4 @@ export async function requireVenue(slug: string) {
 		.where(and(eq(venues.slug, slug), eq(venueMembers.userId, user.id)));
 	if (!venue) redirect("/akses");
 	return venue;
-}
+});

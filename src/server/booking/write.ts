@@ -23,6 +23,8 @@ import { staff } from "./read";
 
 export const manual = checkout.extend({
 	method: z.literal("venue"),
+	contact: z.string().trim().max(80).optional(),
+	paid: z.number().int().nonnegative().optional(),
 	customer: z.string().trim().min(1).max(100),
 	source: z.enum(["walk-in", "phone", "whatsapp"]),
 });
@@ -181,6 +183,7 @@ export async function reserve(
 					method: input.method,
 					fingerprint,
 					customer: isManual ? input.customer : null,
+					contact: isManual ? input.contact : null,
 				},
 			})
 			.returning({ id: bookings.id });
@@ -190,15 +193,35 @@ export async function reserve(
 			kind: hold ? "hold" : "booking",
 			expiresAt: hold ? sql`clock_timestamp()+interval '15 minutes'` : null,
 		});
-		await tx.insert(orders).values({
-			venueId: venue.id,
-			bookingId: booking.id,
-			playerId,
-			amount: total,
-			kind: "rental",
-			status: hold ? "pending" : "unpaid",
-			key,
-		});
+		const paid = isManual ? (input.paid ?? 0) : 0;
+		if (paid > total) fail("BAD_REQUEST", "Nominal melebihi total.");
+		const [order] = await tx
+			.insert(orders)
+			.values({
+				venueId: venue.id,
+				bookingId: booking.id,
+				playerId,
+				amount: total,
+				kind: "rental",
+				status: hold
+					? "pending"
+					: paid === total
+						? "paid"
+						: paid
+							? "partial"
+							: "unpaid",
+				key,
+			})
+			.returning();
+		if (paid > 0)
+			await tx.insert(payments).values({
+				venueId: venue.id,
+				orderId: order.id,
+				provider: "cash",
+				amount: paid,
+				key: `initial:${order.id}`,
+				status: "paid",
+			});
 		await log(tx, userId, venue.id, booking.id, status);
 		return booking;
 	});
@@ -284,7 +307,7 @@ export function change(
 				venueId,
 				orderId: order.id,
 				provider: b.status === "pending" ? "transfer" : "cash",
-				amount: b.amount,
+				amount: sql`${b.amount}::integer-(select coalesce(sum(amount_idr),0) from app.payments where order_id=${order.id} and status='paid')`,
 				key: `paid:${order.id}`,
 				status: "paid",
 			});
@@ -306,7 +329,7 @@ export function change(
 				`Pelunasan: ${input.reason}`,
 			);
 		} else if (input.action === "move" || input.action === "cancel") {
-			if (order.status === "paid")
+			if (order.status === "paid" || order.status === "partial")
 				fail("CONFLICT", "Pembayaran perlu rekonsiliasi sebelum perubahan.");
 			await tx
 				.update(allocations)
@@ -361,5 +384,36 @@ export function change(
 			await log(tx, userId, venueId, b.id, input.action, input.reason);
 		}
 		return { id: b.id };
+	});
+}
+
+export async function unblock(
+	db: DB,
+	userId: string,
+	slug: string,
+	id: string,
+) {
+	return db.transaction(async (tx) => {
+		const venueId = await staff(tx, userId, slug);
+		const [block] = await tx
+			.update(allocations)
+			.set({ releasedAt: new Date() })
+			.where(
+				and(
+					eq(allocations.id, id),
+					eq(allocations.venueId, venueId),
+					eq(allocations.kind, "block"),
+					isNull(allocations.releasedAt),
+				),
+			)
+			.returning({ id: allocations.id });
+		if (!block) fail("NOT_FOUND", "Blokir tidak ditemukan.");
+		await tx.insert(audit).values({
+			venueId,
+			actorId: userId,
+			action: "calendar.unblock",
+			details: { id },
+		});
+		return block;
 	});
 }

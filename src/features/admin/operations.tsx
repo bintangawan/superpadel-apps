@@ -4,24 +4,18 @@ import { ArrowRight, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import {
-	type Booking,
-	courts,
 	dateAt,
 	dateLabel,
-	demoDate,
-	members,
-	paymentLabel,
 	rupiah,
-	slotPrice,
 	timeLabel,
 	toneFor,
 } from "@/features/demo/data";
-import {
-	isHoldExpired,
-	overlaps,
-	slotStatus,
-	useDemo,
-} from "@/features/demo/store";
+import { overlaps } from "@/features/demo/availability";
+import { useOperations, todayWIB } from "./use-operations";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTRPC } from "@/app/providers";
+import { useParams } from "next/navigation";
+import { BookingDetail, label } from "@/features/account/detail";
 import { Dialog, Records, Tabs } from "@/ui/interactive";
 import {
 	ActionLink,
@@ -30,17 +24,21 @@ import {
 	Empty,
 	Field,
 	inputClass,
-	KeyValues,
 	Metric,
 	Notice,
 	PageTitle,
 	SectionTitle,
 	Surface,
 } from "@/ui/primitives";
-import { adminHref } from "./shell";
 
 export function Overview({ view }: { view?: string }) {
-	const { state } = useDemo();
+	const demoDate = todayWIB();
+	const { state, courts, adminHref, error, pending } = useOperations(
+		demoDate,
+		"day",
+	);
+	if (pending) return <Notice>Memuat ringkasan...</Notice>;
+	if (error) return <Notice>Ringkasan tidak tersedia.</Notice>;
 	const today = state.bookings.filter((booking) => booking.date === demoDate);
 	const active = today.filter(
 		(booking) =>
@@ -110,11 +108,9 @@ export function Overview({ view }: { view?: string }) {
 					detail={`${active.filter((booking) => booking.paid < booking.total).length} reservasi belum lunas`}
 				/>
 				<Metric
-					label="Member perlu diingatkan"
-					value={
-						members.filter((member) => member.expiry <= "2027-01-25").length
-					}
-					detail="Berakhir dalam 7 hari"
+					label="Lapangan aktif"
+					value={courts.length}
+					detail="Dalam kalender venue"
 				/>
 			</div>
 			<div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -138,7 +134,7 @@ export function Overview({ view }: { view?: string }) {
 							.map((booking) => (
 								<Link
 									href={`${adminHref}/booking/${booking.id}`}
-									key={booking.id}
+									key={booking.code}
 									className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md py-3.5 hover:bg-canvas sm:gap-4"
 								>
 									<span className="rounded-md bg-canvas px-2 py-1.5 text-xs font-bold tabular-nums sm:text-sm">
@@ -168,7 +164,7 @@ export function Overview({ view }: { view?: string }) {
 							const reserved = active
 								.filter((booking) => booking.court === court.name)
 								.reduce((sum, booking) => sum + booking.duration, 0);
-							const opening = court.type === "Indoor" ? 16 : 15;
+							const opening = court.slots.length || 1;
 							return (
 								<div key={court.id}>
 									<div className="mb-2 flex justify-between gap-2 text-sm">
@@ -209,14 +205,14 @@ export function Overview({ view }: { view?: string }) {
 							.filter((booking) => booking.paid < booking.total)
 							.map((booking) => (
 								<Link
-									key={booking.id}
+									key={booking.code}
 									href={`${adminHref}/booking/${booking.id}`}
 									className="flex items-center justify-between gap-2 rounded-md py-3 text-sm hover:bg-canvas"
 								>
 									<span className="min-w-0">
 										<strong className="block truncate">{booking.name}</strong>
 										<span className="text-xs text-muted">
-											{booking.id} · {booking.court}
+											{booking.code} · {booking.court}
 										</span>
 									</span>
 									<strong className="shrink-0 tabular-nums">
@@ -231,41 +227,20 @@ export function Overview({ view }: { view?: string }) {
 						)}
 					</div>
 				</Surface>
-				<Surface className="p-4 sm:p-6">
-					<SectionTitle
-						title="Paket segera berakhir"
-						description="Member yang perlu ditindaklanjuti minggu ini."
-					/>
-					<div className="mt-3 divide-y divide-border">
-						{members
-							.filter((member) => member.expiry <= "2027-01-25")
-							.map((member) => (
-								<Link
-									key={member.id}
-									href={`${adminHref}/member/${member.id}`}
-									className="flex items-center justify-between gap-2 rounded-md py-3 text-sm hover:bg-canvas"
-								>
-									<span>
-										<strong className="block">{member.name}</strong>
-										<span className="text-xs text-muted">
-											{member.product} · sisa {member.remaining} jam
-										</span>
-									</span>
-									<Badge tone="warning">{dateLabel(member.expiry)}</Badge>
-								</Link>
-							))}
-					</div>
-				</Surface>
 			</div>
 		</>
 	);
 }
 
-const hours = Array.from({ length: 16 }, (_, i) => i + 7);
-
 export function CalendarPage({ action }: { action?: string }) {
-	const { state, update } = useDemo();
-	const [date, setDate] = useState(demoDate);
+	const trpc = useTRPC(),
+		cache = useQueryClient();
+	const create = useMutation(
+			trpc.venueCalendar.createManualBooking.mutationOptions(),
+		),
+		blockSlot = useMutation(trpc.venueCalendar.block.mutationOptions()),
+		release = useMutation(trpc.venueCalendar.unblock.mutationOptions());
+	const [date, setDate] = useState(todayWIB);
 	const [tab, setTab] = useState("Hari");
 	const [courtFilter, setCourtFilter] = useState("");
 	const [timeFilter, setTimeFilter] = useState("Sore & malam");
@@ -275,9 +250,22 @@ export function CalendarPage({ action }: { action?: string }) {
 	const [choice, setChoice] = useState({ court: "Court 1", hour: 17 });
 	const [notice, setNotice] = useState("");
 	const [error, setError] = useState("");
+	const {
+		state,
+		courts,
+		adminHref,
+		slug,
+		pending,
+		error: failed,
+	} = useOperations(date, tab === "Hari" ? "day" : "week");
+	if (pending) return <Notice>Memuat kalender...</Notice>;
+	if (failed) return <Notice tone="danger">Kalender tidak tersedia.</Notice>;
 	const visibleCourts = courts.filter(
 		(court) => !courtFilter || court.name === courtFilter,
 	);
+	const hours = Array.from(
+		new Set(courts.flatMap((c) => c.slots.map((s) => s.start))),
+	).sort((a, b) => a - b);
 	const visibleHours = hours.filter(
 		(hour) =>
 			timeFilter === "Semua jam" ||
@@ -286,7 +274,6 @@ export function CalendarPage({ action }: { action?: string }) {
 	const entries = state.bookings.filter(
 		(booking) =>
 			booking.date === date &&
-			!isHoldExpired(booking) &&
 			["Terkonfirmasi", "Menunggu bayar", "Selesai"].includes(booking.status),
 	);
 	function open(kind: "booking" | "blokir", court = "Court 1", hour = 17) {
@@ -295,61 +282,52 @@ export function CalendarPage({ action }: { action?: string }) {
 		setModal(kind);
 	}
 
-	function submit(event: FormEvent<HTMLFormElement>) {
+	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const values = new FormData(event.currentTarget);
-		const start = Number(values.get("start"));
-		const duration = Number(values.get("duration"));
-		const court =
-			courts.find((item) => item.name === values.get("court")) ?? courts[0];
-		if (start + duration > (court.type === "Indoor" ? 23 : 22)) {
-			setError("Durasi melewati jam operasional lapangan.");
+		const start = Number(values.get("start")),
+			duration = Number(values.get("duration"));
+		const court = courts.find((c) => c.name === values.get("court"));
+		const selected = court?.slots.filter(
+			(s) => s.start >= start && s.start < start + duration,
+		);
+		if (
+			!court ||
+			selected?.length !== duration ||
+			selected.some((s) => s.status !== "Tersedia")
+		) {
+			setError("Slot tidak tersedia. Pilih jadwal lain.");
 			return;
 		}
-		if (slotStatus(state, date, court.name, start, duration) !== "Tersedia") {
-			setError("Jadwal bertabrakan dengan booking atau blokir yang sudah ada.");
-			return;
-		}
-		const id = `SP-${Date.now().toString().slice(-7)}`;
-		if (modal === "blokir") {
-			update((previous) => ({
-				...previous,
-				blocks: [
-					...previous.blocks,
-					{
-						id,
-						date,
-						court: court.name,
-						start,
-						duration,
-						reason: String(values.get("reason")),
-					},
-				],
-			}));
-		} else {
-			const total = slotPrice(court, start, duration);
-			const paid = Number(values.get("paid"));
-			if (paid > total) {
-				setError("Nominal dibayar melebihi harga sewa.");
-				return;
+		const choice = { slug, date, courtId: court.id, start, duration };
+		try {
+			if (modal === "blokir")
+				await blockSlot.mutateAsync({
+					...choice,
+					reason: String(values.get("reason")),
+				});
+			else {
+				const channel = values.get("source");
+				await create.mutateAsync({
+					...choice,
+					method: "venue",
+					key: crypto.randomUUID(),
+					expectedAmount: selected.reduce((a, s) => a + s.total, 0),
+					paid: Number(values.get("paid")),
+					customer: String(values.get("name")),
+					contact: String(values.get("contact")),
+					source:
+						channel === "WhatsApp"
+							? "whatsapp"
+							: channel === "Telepon"
+								? "phone"
+								: "walk-in",
+				});
 			}
-			const booking: Booking = {
-				id,
-				name: String(values.get("name")).trim(),
-				contact: String(values.get("contact")).trim(),
-				court: court.name,
-				date,
-				start,
-				duration,
-				total,
-				paid,
-				status: "Terkonfirmasi",
-				source: String(values.get("source")),
-			};
-			update((previous) => ({
-				...previous,
-				bookings: [booking, ...previous.bookings],
-			}));
+			await cache.invalidateQueries();
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "Penyimpanan gagal.");
+			return;
 		}
 		setNotice(
 			modal === "blokir"
@@ -443,6 +421,7 @@ export function CalendarPage({ action }: { action?: string }) {
 								const bookings = state.bookings.filter(
 									(booking) =>
 										booking.date === day &&
+										!["Dibatalkan", "Kedaluwarsa"].includes(booking.status) &&
 										(!courtFilter || booking.court === courtFilter),
 								);
 								return (
@@ -465,7 +444,7 @@ export function CalendarPage({ action }: { action?: string }) {
 										</p>
 										{bookings.map((booking) => (
 											<Link
-												key={booking.id}
+												key={booking.code}
 												href={`${adminHref}/booking/${booking.id}`}
 												className="mb-1 block rounded bg-canvas p-1.5 text-xs"
 											>
@@ -528,19 +507,23 @@ export function CalendarPage({ action }: { action?: string }) {
 														<Button
 															variant="ghost"
 															className="!min-h-9 !px-1.5 !text-xs"
+															disabled={release.isPending}
 															onClick={() =>
-																update((previous) => ({
-																	...previous,
-																	blocks: previous.blocks.filter(
-																		(item) => item.id !== block.id,
-																	),
-																}))
+																release.mutate(
+																	{ slug, id: block.id },
+																	{
+																		onSuccess: () => cache.invalidateQueries(),
+																		onError: (e) => setNotice(e.message),
+																	},
+																)
 															}
 														>
 															Lepas blokir
 														</Button>
 													</div>
-												) : hour >= (court.type === "Indoor" ? 23 : 22) ? (
+												) : !court.slots.some(
+														(s) => s.start === hour && s.status === "Tersedia",
+													) ? (
 													<span className="text-xs text-muted">Tutup</span>
 												) : (
 													<button
@@ -642,7 +625,10 @@ export function CalendarPage({ action }: { action?: string }) {
 							</Field>
 						)}
 						{error && <Notice tone="danger">{error}</Notice>}
-						<Button type="submit">
+						<Button
+							disabled={create.isPending || blockSlot.isPending}
+							type="submit"
+						>
 							{modal === "booking" ? "Simpan booking" : "Simpan blokir"}
 						</Button>
 					</form>
@@ -653,7 +639,12 @@ export function CalendarPage({ action }: { action?: string }) {
 }
 
 export function Reservations() {
-	const { state } = useDemo();
+	const { state, courts, adminHref, error, pending } = useOperations(
+		todayWIB(),
+		"list",
+	);
+	if (pending) return <Notice>Memuat reservasi...</Notice>;
+	if (error) return <Notice>Reservasi tidak tersedia.</Notice>;
 	return (
 		<>
 			<PageTitle
@@ -714,13 +705,13 @@ export function Reservations() {
 				]}
 				rows={state.bookings.map((booking) => ({
 					id: booking.id,
-					search: `${booking.id} ${booking.name} ${booking.contact}`,
+					search: `${booking.code} ${booking.name} ${booking.contact}`,
 					filters: {
 						date: dateLabel(booking.date),
 						court: booking.court,
 						source: booking.source,
 						status: booking.status,
-						pay: paymentLabel(booking),
+						pay: label(booking.payment),
 					},
 					cells: [
 						<Link
@@ -728,7 +719,7 @@ export function Reservations() {
 							href={`${adminHref}/booking/${booking.id}`}
 							className="font-bold text-primary underline-offset-4 hover:underline"
 						>
-							{booking.id}
+							{booking.code}
 						</Link>,
 						<span key="name">
 							{booking.name}
@@ -742,8 +733,8 @@ export function Reservations() {
 						<Badge key="status" tone={toneFor(booking.status)}>
 							{booking.status}
 						</Badge>,
-						<Badge key="pay" tone={toneFor(paymentLabel(booking))}>
-							{paymentLabel(booking)}
+						<Badge key="pay" tone={toneFor(label(booking.payment))}>
+							{label(booking.payment)}
 						</Badge>,
 					],
 				}))}
@@ -752,278 +743,7 @@ export function Reservations() {
 	);
 }
 
-type BookingAction =
-	"Pembayaran" | "Pindah jadwal" | "Batalkan" | "No-show" | "Refund";
-
-export function ReservationDetail({ id, view }: { id: string; view?: string }) {
-	const { state, update } = useDemo();
-	const [action, setAction] = useState<BookingAction>();
-	const [notice, setNotice] = useState("");
-	const [error, setError] = useState("");
-	const booking = state.bookings.find((item) => item.id === id);
-	if (!booking)
-		return (
-			<Surface>
-				<Empty
-					title="Reservasi tidak ditemukan"
-					action={
-						<ActionLink href={`${adminHref}/booking`}>
-							Daftar reservasi
-						</ActionLink>
-					}
-				/>
-			</Surface>
-		);
-	const editable =
-		view !== "akses" &&
-		["Menunggu bayar", "Terkonfirmasi"].includes(booking.status);
-	const current = booking;
-	function submit(event: FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		const data = new FormData(event.currentTarget);
-		let changes: Partial<Booking> = {
-			note: String(data.get("reason") || action),
-		};
-		if (action === "Pembayaran") {
-			const paid = Number(data.get("amount"));
-			if (paid <= 0 || paid + current.paid > current.total) {
-				setError("Nominal melebihi sisa tagihan atau sudah tercatat.");
-				return;
-			}
-			changes = {
-				...changes,
-				paid: current.paid + paid,
-				status: "Terkonfirmasi",
-			};
-		}
-		if (action === "Refund") {
-			const amount = Number(data.get("amount"));
-			if (amount <= 0 || amount > current.paid) {
-				setError("Nominal refund melebihi pembayaran yang diterima.");
-				return;
-			}
-			changes = {
-				...changes,
-				paid: current.paid - amount,
-				note: `Refund ${rupiah(amount)} · ${changes.note}`,
-			};
-		}
-		if (action === "Pindah jadwal") {
-			const date = String(data.get("date"));
-			const start = Number(data.get("start"));
-			const court =
-				courts.find((item) => item.name === current.court) ?? courts[0];
-			if (
-				start + current.duration > (court.type === "Indoor" ? 23 : 22) ||
-				slotStatus(state, date, current.court, start, current.duration, id) !==
-					"Tersedia"
-			) {
-				setError("Slot pengganti tidak tersedia.");
-				return;
-			}
-			changes = {
-				...changes,
-				date,
-				start,
-				total: slotPrice(court, start, current.duration),
-			};
-		}
-		if (action === "Batalkan") changes.status = "Dibatalkan";
-		if (action === "No-show") changes.status = "No-show";
-		update((previous) => ({
-			...previous,
-			bookings: previous.bookings.map((item) =>
-				item.id === id ? { ...item, ...changes } : item,
-			),
-		}));
-		setNotice(`${action} dicatat di pratinjau.`);
-		setAction(undefined);
-	}
-	function open(value: BookingAction) {
-		setError("");
-		setAction(value);
-	}
-	return (
-		<>
-			<PageTitle
-				title={booking.id}
-				description={`${booking.name} · ${booking.court}`}
-				action={
-					<>
-						<Badge tone={toneFor(booking.status)}>{booking.status}</Badge>
-						{editable && (
-							<Button onClick={() => open("Pembayaran")}>
-								Catat pembayaran
-							</Button>
-						)}
-					</>
-				}
-			>
-				<Link
-					href={`${adminHref}/booking`}
-					className="mb-2 inline-flex items-center gap-1 text-sm font-semibold text-primary"
-				>
-					<ChevronLeft size={15} aria-hidden="true" /> Reservasi
-				</Link>
-			</PageTitle>
-			{notice && (
-				<div className="mb-4">
-					<Notice tone="success">{notice}</Notice>
-				</div>
-			)}
-			{(view === "akses" || view === "rekonsiliasi") && (
-				<div className="mb-4">
-					<Notice tone="warning">
-						{view === "akses"
-							? "Peran ini tidak dapat mengubah reservasi."
-							: "Pembayaran butuh rekonsiliasi. Cocokkan referensi di halaman pembayaran."}
-					</Notice>
-				</div>
-			)}
-			<div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,.7fr)]">
-				<div className="grid gap-4">
-					<Surface className="p-5">
-						<SectionTitle title="Jadwal dan pelanggan" />
-						<KeyValues
-							rows={[
-								{ label: "Pelanggan", value: booking.name },
-								{ label: "Kontak", value: booking.contact },
-								{ label: "Sumber", value: booking.source },
-								{ label: "Tanggal", value: dateLabel(booking.date) },
-								{
-									label: "Waktu",
-									value: `${timeLabel(booking.start)}–${timeLabel(booking.start + booking.duration)} WIB`,
-								},
-								{ label: "Lapangan", value: booking.court },
-							]}
-						/>
-						{editable && (
-							<div className="mt-3 flex flex-wrap gap-2">
-								<Button variant="neutral" onClick={() => open("Pindah jadwal")}>
-									Pindah jadwal
-								</Button>
-								<Button variant="neutral" onClick={() => open("No-show")}>
-									Tandai no-show
-								</Button>
-								<Button variant="neutral" onClick={() => open("Batalkan")}>
-									Batalkan
-								</Button>
-							</div>
-						)}
-					</Surface>
-					<Surface className="p-5">
-						<SectionTitle
-							title="Lini masa"
-							description="Catatan reservasi dan perubahan terakhir."
-						/>
-						<KeyValues
-							rows={[
-								{ label: "Booking dibuat", value: booking.source },
-								{ label: "Status saat ini", value: booking.status },
-								{
-									label: "Catatan",
-									value: booking.note || "Belum ada penyesuaian",
-								},
-							]}
-						/>
-					</Surface>
-				</div>
-				<Surface className="p-5">
-					<SectionTitle
-						title="Pembayaran"
-						action={
-							<Badge tone={toneFor(paymentLabel(booking))}>
-								{paymentLabel(booking)}
-							</Badge>
-						}
-					/>
-					<KeyValues
-						rows={[
-							{ label: "Total sewa", value: rupiah(booking.total) },
-							{ label: "Diterima", value: rupiah(booking.paid) },
-							{
-								label: "Sisa pelunasan",
-								value: rupiah(Math.max(0, booking.total - booking.paid)),
-							},
-						]}
-					/>
-					{view !== "akses" && booking.paid > 0 && (
-						<Button variant="neutral" onClick={() => open("Refund")}>
-							Catat refund
-						</Button>
-					)}
-				</Surface>
-			</div>
-			{action && (
-				<Dialog
-					title={action}
-					description={`${booking.id} · ${booking.name}`}
-					onClose={() => setAction(undefined)}
-				>
-					<form onSubmit={submit} className="grid gap-4">
-						{(action === "Pembayaran" || action === "Refund") && (
-							<Field label="Nominal (Rp)">
-								<input
-									type="number"
-									min={1}
-									className={inputClass}
-									name="amount"
-									defaultValue={
-										action === "Refund"
-											? booking.paid
-											: Math.max(0, booking.total - booking.paid)
-									}
-									required
-								/>
-							</Field>
-						)}
-						{action === "Pindah jadwal" && (
-							<>
-								<Field label="Tanggal pengganti">
-									<input
-										type="date"
-										className={inputClass}
-										name="date"
-										defaultValue={dateAt(1, booking.date)}
-										required
-									/>
-								</Field>
-								<Field label="Jam mulai">
-									<select
-										className={inputClass}
-										name="start"
-										defaultValue={booking.start}
-									>
-										{hours.map((hour) => (
-											<option key={hour} value={hour}>
-												{timeLabel(hour)} WIB
-											</option>
-										))}
-									</select>
-								</Field>
-							</>
-						)}
-						<Field
-							label={
-								action === "Pembayaran" ? "Referensi atau catatan" : "Alasan"
-							}
-						>
-							<textarea
-								className={inputClass}
-								name="reason"
-								required={action !== "Pembayaran"}
-							/>
-						</Field>
-						{error && <Notice tone="danger">{error}</Notice>}
-						<Button
-							type="submit"
-							variant={action === "Batalkan" ? "danger" : "primary"}
-						>
-							{action === "Batalkan" ? "Konfirmasi pembatalan" : "Simpan"}
-						</Button>
-					</form>
-				</Dialog>
-			)}
-		</>
-	);
+export function ReservationDetail({ id }: { id: string; view?: string }) {
+	const { venueSlug } = useParams<{ venueSlug: string }>();
+	return <BookingDetail id={id} slug={venueSlug} />;
 }

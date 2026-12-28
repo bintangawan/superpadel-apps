@@ -72,10 +72,12 @@ export const adminHref = `/admin/${demoSlug}`;
 
 export function AdminShell({
 	area = "venue",
+	staff = false,
 	slug,
 	name,
 	children,
 }: {
+	staff?: boolean;
 	slug?: string;
 	name?: string;
 	area?: "venue" | "platform";
@@ -85,7 +87,18 @@ export function AdminShell({
 	const [open, setOpen] = useState(false);
 	const platform = area === "platform";
 	const base = platform ? "/platform" : `/admin/${slug}`;
-	const groups = platform ? platformGroups : venueGroups;
+	const groups = platform
+		? platformGroups
+		: staff
+			? venueGroups
+					.slice(0, 2)
+					.map((group) => ({
+						...group,
+						links: group.links.filter((link) =>
+							["", "/kalender", "/booking", "/member"].includes(link.path),
+						),
+					}))
+			: venueGroups;
 	const active = groups
 		.flatMap((group) => group.links)
 		.find((entry) =>

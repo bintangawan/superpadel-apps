@@ -1,3 +1,5 @@
+import { listBlocks } from "../booking/read";
+import { unblock } from "../booking/write";
 import { z } from "zod";
 import {
 	availability,
@@ -55,6 +57,16 @@ export const appRouter = createTRPCRouter({
 			),
 	}),
 	venueCalendar: createTRPCRouter({
+		blocks: protectedProcedure
+			.input(z.object({ slug, date: day }))
+			.query(({ ctx, input }) =>
+				listBlocks(ctx.db(), ctx.user.id, input.slug, input.date),
+			),
+		unblock: protectedProcedure
+			.input(byId.extend({ slug }))
+			.mutation(({ ctx, input }) =>
+				unblock(ctx.db(), ctx.user.id, input.slug, input.id),
+			),
 		list: protectedProcedure.input(calendar).query(async ({ ctx, input }) => {
 			const venueId = await staff(ctx.db(), ctx.user.id, input.slug);
 			return records(ctx.db(), { venueId, date: input.date }, input.id);
