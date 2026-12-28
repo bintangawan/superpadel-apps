@@ -17,7 +17,12 @@ export async function requirePlayer(next: string) {
 	if (existing) return existing;
 	const [created] = await db
 		.insert(profiles)
-		.values({ id: user.id, displayName: user.email.split("@")[0] || "Pemain" })
+		.values({
+			id: user.id,
+			displayName:
+				user.details?.displayName || user.email.split("@")[0] || "Pemain",
+			phone: user.details?.phone,
+		})
 		.onConflictDoNothing()
 		.returning();
 	if (created) return created;
