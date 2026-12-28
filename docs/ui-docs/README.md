@@ -4,14 +4,9 @@
 
 1. Isi empat field di .env sesuai [README](../../README.md). Jalankan npm run env:check, npm run db:check, lalu npm run db:migrate. Jalankan npm run db:seed hanya untuk proyek pilot. Seeder membuat Rally Padel Kemang dengan dua lapangan, tarif dasar dan malam, akses uji 30 hari dan opsi bayar di venue. Pengulangan tidak mengubah venue lama dan tidak memperpanjang trial.
 2. Aktifkan provider email dan izin pendaftaran bila dibutuhkan. Di Authentication → Email Templates sertakan `{{ .Token }}` di Magic Link dan Confirm signup. Atur Site URL sesuai origin. Login kode memakai tab yang sama. Periksa konfigurasi SMTP dan batas pengiriman sebelum rilis.
-3. Buka /masuk, masukkan email dan verifikasi kode. Profil dibuat ketika halaman privat pertama dibuka. Untuk staf, pemilik proyek harus menambahkan keanggotaan secara eksplisit setelah memeriksa UUID akun dari Supabase Auth. Contoh SQL berikut memakai placeholder yang harus diganti.
+3. Buka /masuk, masukkan email dan verifikasi kode. Profil dibuat ketika halaman privat pertama dibuka. Untuk venue yang sudah memiliki pemilik, buka halaman Staf dan buat tautan undangan. Lihat [panduan akses awal](../operations.md#venue-contoh-dan-akses-awal) untuk venue hasil seed.
 
-```sql
-insert into app.venue_members (venue_id, user_id, role)
-select id, '<UUID_AKUN_TERVERIFIKASI>'::uuid, 'staff'
-from app.venues where slug = 'rally-padel-kemang'
-on conflict (venue_id, user_id) do nothing;
-```
+Lihat [seluruh 38 rute beserta role dan prosedur terkait](routes.md).
 
 ## Halaman yang terhubung
 
