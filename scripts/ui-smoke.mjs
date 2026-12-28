@@ -200,6 +200,20 @@ try {
 		await sql`select platform_admin, exists(select from app.venue_members where user_id=${playerId}) as member from app.profiles where id=${playerId}`;
 	assert.equal(profile.platform_admin, false);
 	assert.equal(profile.member, false);
+	assert.equal(await page.locator('a[href*="daftar-venue"]').count(), 0);
+	const retired = await page.request.post(
+		`${origin}/api/trpc/commerce.register`,
+		{ data: { slug: `closed-${playerId}` } },
+	);
+	assert.equal(retired.status(), 404);
+	assert.equal((await page.goto(`${origin}/daftar-venue`)).status(), 404);
+	await page.goto(`${origin}/checkout/langganan`);
+	await page
+		.getByRole("heading", { name: "Halaman tidak ditemukan" })
+		.waitFor();
+	await page.goto(`${origin}/checkout/langganan?venue=${slug}`);
+	await page.waitForURL("**/akses");
+	await open("/akun/profil");
 	await page.getByRole("button", { name: "Keluar" }).click();
 	await page.waitForURL("**/masuk");
 	await page.locator('[name="email"]').fill(player.email);
@@ -334,11 +348,11 @@ try {
 		await page.setViewportSize({ width: 1280, height: 850 });
 	}
 	console.log(routes.length, "routes rendered", JSON.stringify(overflow));
-	await open("/daftar-venue");
 	const newSlug = `pilot-${id}`;
-	await page.getByLabel("Nama venue").fill(`Venue ${id.slice(0, 8)}`);
-	await page.getByLabel("Alamat halaman venue").fill(newSlug);
-	await page.getByLabel("Alamat", { exact: true }).fill("Test");
+	const [manualVenue] =
+		await sql`insert into app.venues (slug,name,status) values(${newSlug},'Manual venue','draft') returning id`;
+	await sql`insert into app.venue_members(user_id,venue_id,role) values(${id},${manualVenue.id},'owner')`;
+	await open(`/admin/${newSlug}/langganan`);
 	await page.getByRole("button", { name: "Buat invoice" }).click();
 	await page.waitForURL("**/checkout/langganan/status?**");
 	await page.getByText(/Referensi /).waitFor();
@@ -353,7 +367,7 @@ try {
 	await page.getByText(/paid/).first().waitFor();
 	await open(`/admin/${newSlug}/langganan`);
 	await page.getByRole("link", { name: /paid/ }).first().waitFor();
-	console.log("Venue registration and SaaS invoice OK");
+	console.log("Manual venue access and SaaS invoice OK");
 	await open(`/admin/${slug}/kalender`);
 	await page.getByLabel("Tanggal kalender").fill(date);
 	await page.getByRole("button", { name: "Tambah booking" }).first().click();
